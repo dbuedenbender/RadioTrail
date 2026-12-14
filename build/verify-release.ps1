@@ -34,7 +34,7 @@ foreach ($zip in ($artifacts | Where-Object { $_.Extension -eq '.zip' })) {
     $archive = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
     try {
         $names = @($archive.Entries | ForEach-Object { $_.FullName -replace '\\', '/' })
-        foreach ($required in @('Bandsight.exe', 'LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'licenses/README.md')) {
+        foreach ($required in @('RadioTrail.exe', 'LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'licenses/README.md')) {
             if ($names -notcontains $required) {
                 throw "ZIP $($zip.Name) is missing $required"
             }

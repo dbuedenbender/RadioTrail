@@ -24,7 +24,7 @@ if ($javaVersion -notmatch 'version "(\d+)') {
     throw "Could not read the Java version from: $javaVersion"
 }
 if ([int]$Matches[1] -lt 25) {
-    throw "Bandsight needs JDK 25 or newer; found $javaVersion"
+    throw "RadioTrail needs JDK 25 or newer; found $javaVersion"
 }
 
 # --- Git, version and tag ---------------------------------------------------

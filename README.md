@@ -69,7 +69,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 3. Start RadioTrail. Positioning starts immediately; go near a window for the first satellite fix.
 4. For the individual satellites, click **Restart as administrator** on the *Satellites* page. Windows only hands satellite data to elevated programs; your recorded points are kept.
 
-The official release builds are code-signed. Local builds without `-Psign` are unsigned, so Windows SmartScreen may warn on the first start.
+The official release builds are code-signed through the SignPath Foundation (see [Code signing policy](#code-signing-policy)); until that onboarding is complete, releases are unsigned. Local builds without `-Psign` are unsigned, so Windows SmartScreen may warn on the first start.
 
 **Project status:** version 0.1.0, early public release. Windows 10/11 on x64 only. Feedback and bug reports are welcome, see [Support](#support).
 
@@ -178,6 +178,18 @@ RadioTrail has no account, no telemetry and no automatic update check. It does c
 | Time service (opt-in) | Local NTP/SNTP server in the app | Incoming time requests from the local network |
 
 The map is cached locally (see *Data*); the time service is off by default. No location or measurement data is sent anywhere else. On first start, Windows may ask for location access under *Privacy & security > Location*.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **What is signed:** `RadioTrail.exe`, the installer (`RadioTrail-<version>.exe`) and the MSI (`RadioTrail-<version>.msi`). The `RadioTrail.exe` inside the portable ZIP is the same signed executable. The bundled Java runtime, JavaFX and JNA libraries are unmodified third-party binaries with their own signatures (or unsigned where upstream ships them unsigned); see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Where and how:** Only the [Release workflow](.github/workflows/release.yml) signs, on GitHub-hosted runners (`windows-latest`), for a `v*` tag that matches `pom.xml`. Local builds never receive a SignPath signature. Every signing request is approved by a project approver by hand.
+- **Committers and reviewers:** Daniel ([@dbuedenbender](https://github.com/dbuedenbender)) – sole maintainer, holds all roles.
+- **Approvers:** Daniel ([@dbuedenbender](https://github.com/dbuedenbender)).
+- **Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only network contacts are the ones listed under [Data and network access](#data-and-network-access): the Microsoft location service (through the Windows Location API), map tiles from Esri (`server.arcgisonline.com`) and the optional local NTP server. No telemetry, no account, no update check. Third-party components are described in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [`licenses/`](licenses/).
+- **Verify a download:** `Get-AuthenticodeSignature .\RadioTrail.exe | Format-List Status, SignerCertificate` in PowerShell; the signer name shows SignPath Foundation once signed.
+- **Status:** Application to the SignPath Foundation is in progress. Details for contributors and maintainers are in [`docs/CODE-SIGNING.md`](docs/CODE-SIGNING.md).
 
 ## Support
 

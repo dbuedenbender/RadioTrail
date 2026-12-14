@@ -3,8 +3,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string[]] $Path,
 
-    [string] $Description = 'Bandsight',
-    [string] $Url = 'https://github.com/dbuedenbender/Bandsight',
+    [string] $Description = 'RadioTrail',
+    [string] $Url = 'https://github.com/dbuedenbender/RadioTrail',
     [string] $TimestampUrl = $env:SIGNING_TIMESTAMP_URL,
 
     # Skip files that do not exist (used for the optional installer step).
