@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/dbuedenbender/RadioTrail?label=download&color=2563eb" alt="Latest release"></a>
+  <a href="../../releases"><img src="https://img.shields.io/github/v/release/dbuedenbender/RadioTrail?label=download&color=2563eb" alt="Latest release"></a>
   <a href="../../actions/workflows/build.yml"><img src="https://github.com/dbuedenbender/RadioTrail/actions/workflows/build.yml/badge.svg" alt="Build"></a>
   <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0b1220" alt="Windows 10 and 11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-16a34a" alt="Apache License 2.0"></a>
@@ -57,7 +57,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 
 ## Get started
 
-1. Download the installer, the MSI or the portable ZIP from [Releases](../../releases/latest):
+1. Download the installer, the MSI or the portable ZIP from [Releases](../../releases):
 
    | Package | Use |
    |---|---|
