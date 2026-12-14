@@ -105,6 +105,16 @@ The workflow:
 5. verifies every signature and checksum with `build/verify-release.ps1`,
 6. creates a **draft** GitHub release.
 
+## 5a. Unsigned pre-release
+
+Before code signing is configured, an unsigned pre-release can be published
+with the **Prerelease (unsigned)** workflow (`workflow_dispatch`, input `tag`,
+for example `v0.1.0`). It creates the tag if it does not exist, runs the tests,
+builds the portable ZIP, the EXE installer and the MSI without signing, verifies
+the archive contents and checksums, and publishes a GitHub **pre-release** that
+is explicitly marked as unsigned. It never replaces the signed release flow
+above and does not set the release as "latest".
+
 ## 6. Publish the draft
 
 1. Open the draft release on GitHub.

@@ -1,0 +1,122 @@
+name: Prerelease (unsigned)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to publish as unsigned pre-release (for example v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  prerelease:
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Check tag matches pom.xml and create the tag if needed
+        shell: pwsh
+        run: |
+          [xml]$pom = Get-Content pom.xml
+          $version = [string]$pom.project.version
+          if ($env:RELEASE_TAG -ne "v$version") {
+            throw "Tag $env:RELEASE_TAG does not match pom.xml version $version"
+          }
+          git fetch --tags --force
+          if (-not (git tag --list $env:RELEASE_TAG)) {
+            git tag $env:RELEASE_TAG
+            # A push with GITHUB_TOKEN does not trigger the signed Release workflow.
+            git push origin $env:RELEASE_TAG
+            Write-Host "Created tag $env:RELEASE_TAG"
+          } else {
+            Write-Host "Tag $env:RELEASE_TAG already exists"
+          }
+
+      - name: Ensure WiX Toolset 3
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset -y --no-progress
+            $wix = Get-ChildItem 'C:\Program Files (x86)\WiX Toolset*' -Directory | Select-Object -First 1
+            if ($null -eq $wix) { throw 'WiX Toolset installation failed' }
+            "$($wix.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          }
+
+      - name: Build EXE installer and portable ZIP (unsigned, with tests)
+        run: .\mvnw.cmd -B clean install -Pinstaller
+
+      - name: Stage EXE and ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force staging | Out-Null
+          Copy-Item target\installer\*.exe staging\
+          Copy-Item target\dist\*.zip staging\
+
+      - name: Build MSI (unsigned)
+        run: .\mvnw.cmd -B -DskipTests clean install -Pmsi
+
+      - name: Stage MSI and checksums
+        shell: pwsh
+        run: |
+          Copy-Item target\installer\*.msi staging\
+          Get-ChildItem staging -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
+          } | Set-Content staging\SHA256SUMS.txt -Encoding ascii
+
+      - name: Prepare release notes
+        shell: pwsh
+        run: |
+          $version = [string]([xml](Get-Content pom.xml)).project.version
+          $notes = @(
+            '> **Unsigned pre-release.** These builds are not code-signed yet, so Windows SmartScreen will warn on first start.',
+            '> Official signed releases will follow once code signing through the SignPath Foundation is active.',
+            '> See the [code signing policy](https://github.com/dbuedenbender/RadioTrail#code-signing-policy).',
+            '',
+            'Verify downloads against `SHA256SUMS.txt`, or check signatures with `Get-AuthenticodeSignature` (currently `NotSigned`).',
+            ''
+          )
+          $lines = @(Get-Content CHANGELOG.md)
+          $heading = $lines | Select-String -Pattern "^##\s*\[?$([regex]::Escape($version))\]?" | Select-Object -First 1
+          if ($heading) {
+            $start = $heading.LineNumber
+            $next = $lines | Select-String -Pattern '^##\s' | Where-Object { $_.LineNumber -gt $start } | Select-Object -First 1
+            $end = if ($next) { $next.LineNumber - 1 } else { $lines.Count }
+            if ($end -ge $start) {
+              $notes += $lines[($start - 1)..($end - 1)]
+            }
+          }
+          $notes | Set-Content release-notes.md -Encoding utf8
+
+      - name: Verify release artifacts (unsigned)
+        shell: pwsh
+        run: .\build\verify-release.ps1 -Directory staging -SkipSignature
+
+      - name: Publish GitHub pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem staging -File).FullName
+          $arguments = @(
+            $env:RELEASE_TAG,
+            '--title', "RadioTrail $env:RELEASE_TAG (unsigned pre-release)",
+            '--prerelease', '--latest=false', '--verify-tag',
+            '--notes-file', 'release-notes.md'
+          )
+          $arguments += $files
+          gh release create @arguments
