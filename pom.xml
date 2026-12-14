@@ -1,0 +1,579 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>io.github.dbuedenbender</groupId>
+    <artifactId>RadioTrail</artifactId>
+    <version>0.1.0</version>
+    <name>RadioTrail</name>
+    <description>Windows desktop application for GNSS, Wi-Fi, Bluetooth and cellular signal surveying with a map and exports.</description>
+    <url>https://github.com/dbuedenbender/RadioTrail</url>
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <maven.compiler.release>25</maven.compiler.release>
+        <app.name>RadioTrail</app.name>
+        <app.version>${project.version}</app.version>
+        <app.moduleName>io.github.dbuedenbender.radiotrail</app.moduleName>
+        <app.mainModule>${app.moduleName}/io.github.dbuedenbender.radiotrail.App</app.mainModule>
+        <app.vendor>dbuedenbender</app.vendor>
+        <app.description>GNSS-, WLAN-, Bluetooth- und Mobilfunk-Ortung mit Karte</app.description>
+        <app.icon>${project.basedir}/src/main/resources/io/github/dbuedenbender/radiotrail/RadioTrail.ico</app.icon>
+        <!-- Code signing is enabled with -Psign; see docs/CODE-SIGNING.md -->
+        <signing.skip>true</signing.skip>
+        <signing.script>${project.basedir}/build/sign.ps1</signing.script>
+        <!-- Never change: Windows uses it to recognize that a new setup replaces the old version -->
+        <app.upgradeUuid>ad5b710c-e1ba-4556-be58-42c4fe5489e9</app.upgradeUuid>
+        <!-- Windows packaging: exe (default) or msi via the msi profile. Both need the WiX Toolset. -->
+        <installer.type>exe</installer.type>
+        <!-- Prepended to PATH for jpackage; override with -Dwix.home=... if WiX lives elsewhere -->
+        <wix.home>${env.LOCALAPPDATA}\WixToolset314</wix.home>
+        <!-- True: no installer unless -Pinstaller is used. -->
+        <deploy.installer.skip>true</deploy.installer.skip>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>27.0.1.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>27.0.1.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-web</artifactId>
+            <version>27.0.1.1</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform-jpms</artifactId>
+            <version>5.19.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>6.1.3</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <resources>
+            <!-- Only version.properties is filtered, so the version lives in pom.xml alone -->
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>io/github/dbuedenbender/radiotrail/version.properties</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes>
+                    <exclude>io/github/dbuedenbender/radiotrail/version.properties</exclude>
+                </excludes>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <!-- Fails early with a clear message instead of a later "release version not supported" -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce-build-environment</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[${maven.compiler.release},)</version>
+                                    <message>RadioTrail needs JDK ${maven.compiler.release} or newer (check JAVA_HOME).</message>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                    <message>Maven 3.9 or newer required; simplest is to use ./mvnw or mvnw.cmd.</message>
+                                </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+                <configuration>
+                    <compilerArgs>
+                        <arg>-Xlint</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <!-- Unit tests: mvn test (also run on install) -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+                <configuration>
+                    <!-- Run tests on the class path; avoids module path conflicts with JavaFX/JNA -->
+                    <useModulePath>false</useModulePath>
+                    <!-- Tests run in the unnamed module, so JNA's native calls need this (JDK 24+) -->
+                    <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                </configuration>
+            </plugin>
+            <!-- Core lifecycle plugins pinned so Maven wrapper updates do not change them silently -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.5.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.5.1</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-install-plugin</artifactId>
+                <version>3.2.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>io.github.dbuedenbender.radiotrail/io.github.dbuedenbender.radiotrail.App</mainClass>
+                    <options>
+                        <option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+                        <option>--sun-misc-unsafe-memory-access=allow</option>
+                    </options>
+                </configuration>
+                <executions>
+                    <execution>
+                        <!-- Default configuration for running -->
+                        <!-- Usage: mvn clean javafx:run -->
+                        <id>default-cli</id>
+                    </execution>
+                    <execution>
+                        <!-- Configuration for manual attach debugging -->
+                        <!-- Usage: mvn clean javafx:run@debug -->
+                        <id>debug</id>
+                        <configuration>
+                            <options>
+                                <option>-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=localhost:8000</option>
+                                <option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+                            </options>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Configuration for automatic IDE debugging -->
+                        <id>ide-debug</id>
+                        <configuration>
+                            <options>
+                                <option>-agentlib:jdwp=transport=dt_socket,server=n,address=${jpda.address}</option>
+                                <option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+                            </options>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Configuration for automatic IDE profiling -->
+                        <id>ide-profile</id>
+                        <configuration>
+                            <options>
+				<option>${profiler.jvmargs.arg1}</option>
+				<option>${profiler.jvmargs.arg2}</option>
+				<option>${profiler.jvmargs.arg3}</option>
+				<option>${profiler.jvmargs.arg4}</option>
+				<option>${profiler.jvmargs.arg5}</option>
+				<option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+                            </options>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.11.0</version>
+                <executions>
+                    <execution>
+                        <!-- Runtime class path for the direct jlink call below; javafx-maven-plugin 0.0.8
+                             still passes the deprecated numeric compression level. -->
+                        <id>build-runtime-classpath</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>build-classpath</goal>
+                        </goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <outputProperty>runtime.classpath</outputProperty>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <!--
+                Windows deployment.
+
+                Default (mvn install): runtime image + portable app image + portable ZIP, no WiX needed.
+                -Pinstaller: also builds target/installer/RadioTrail-<version>.exe (or .msi with -Pmsi).
+            -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <executions>
+                    <execution>
+                        <!-- Windows (Defender/indexer) can briefly lock a freshly built EXE; retry before clean runs -->
+                        <id>clean-deployment-output</id>
+                        <phase>pre-clean</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>@('${project.build.directory}/dist','${project.build.directory}/installer') | ForEach-Object { if (Test-Path $_) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Recurse -Force $_ -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } } }</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- jlink refuses to write into an existing image directory -->
+                        <id>prepare-runtime-image</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>$p = '${project.build.directory}/image'; if (Test-Path $p) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Recurse -Force $p -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Runtime image (target/image) for jpackage. Invoked directly because
+                             javafx-maven-plugin 0.0.8 only knows the deprecated numeric compression levels. -->
+                        <id>jlink-runtime</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/jlink</executable>
+                            <arguments>
+                                <argument>--module-path</argument>
+                                <!--suppress UnresolvedMavenProperty -->
+                                <argument>${project.build.outputDirectory}${path.separator}${runtime.classpath}</argument>
+                                <argument>--add-modules</argument>
+                                <argument>${app.moduleName}</argument>
+                                <argument>--output</argument>
+                                <argument>${project.build.directory}/image</argument>
+                                <argument>--strip-debug</argument>
+                                <argument>--compress</argument>
+                                <argument>zip-0</argument>
+                                <argument>--no-header-files</argument>
+                                <argument>--no-man-pages</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- jpackage refuses to build into an existing app image directory -->
+                        <id>prepare-app-image</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>$p = '${project.build.directory}/dist/${app.name}'; if (Test-Path $p) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Recurse -Force $p -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Portable app image: target/dist/RadioTrail/RadioTrail.exe -->
+                        <id>jpackage-app-image</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>${java.home}/bin/jpackage</executable>
+                            <arguments>
+                                <argument>--type</argument>
+                                <argument>app-image</argument>
+                                <argument>--name</argument>
+                                <argument>${app.name}</argument>
+                                <argument>--app-version</argument>
+                                <argument>${app.version}</argument>
+                                <argument>--dest</argument>
+                                <argument>${project.build.directory}/dist</argument>
+                                <argument>--runtime-image</argument>
+                                <argument>${project.build.directory}/image</argument>
+                                <argument>--module</argument>
+                                <argument>${app.mainModule}</argument>
+                                <argument>--icon</argument>
+                                <argument>${app.icon}</argument>
+                                <argument>--vendor</argument>
+                                <argument>${app.vendor}</argument>
+                                <argument>--description</argument>
+                                <argument>${app.description}</argument>
+                                <argument>--java-options</argument>
+                                <argument>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</argument>
+                                <argument>--java-options</argument>
+                                <argument>--sun-misc-unsafe-memory-access=allow</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- License and notices next to RadioTrail.exe, so ZIP and installer both contain them -->
+                        <id>copy-legal</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>Copy-Item -Path '${project.basedir}/LICENSE','${project.basedir}/NOTICE','${project.basedir}/THIRD-PARTY-NOTICES.md' -Destination '${project.build.directory}/dist/${app.name}' -Force; Copy-Item -Path '${project.basedir}/licenses' -Destination '${project.build.directory}/dist/${app.name}' -Recurse -Force; New-Item -ItemType Directory -Force '${project.build.directory}/dist/${app.name}/licenses/openjdk' | Out-Null; Copy-Item -Path '${project.build.directory}/dist/${app.name}/runtime/legal/*' -Destination '${project.build.directory}/dist/${app.name}/licenses/openjdk' -Recurse -Force</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Sign the application EXE before it is packed into the ZIP and the installer -->
+                        <id>sign-app-image</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${signing.skip}</skip>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${signing.script}</argument>
+                                <argument>-Path</argument>
+                                <argument>${project.build.directory}/dist/${app.name}/${app.name}.exe</argument>
+                                <argument>-Description</argument>
+                                <argument>${app.name}</argument>
+                                <argument>-Url</argument>
+                                <argument>${project.url}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Portable ZIP: unzip anywhere and start RadioTrail.exe, no installation needed -->
+                        <id>portable-zip</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>Compress-Archive -Path '${project.build.directory}/dist/${app.name}/*' -DestinationPath '${project.build.directory}/dist/${app.name}-${app.version}-windows-x64.zip' -Force</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Let a rebuild replace the installer of the same version -->
+                        <id>prepare-installer</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${deploy.installer.skip}</skip>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-Command</argument>
+                                <argument>$p = '${project.build.directory}/installer/${app.name}-${app.version}.${installer.type}'; if (Test-Path $p) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Force $p -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Installer, EXE by default; -Pmsi builds an MSI instead -->
+                        <id>jpackage-installer</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${deploy.installer.skip}</skip>
+                            <environmentVariables>
+                                <PATH>${wix.home};${env.PATH}</PATH>
+                            </environmentVariables>
+                            <executable>${java.home}/bin/jpackage</executable>
+                            <arguments>
+                                <argument>--type</argument>
+                                <argument>${installer.type}</argument>
+                                <argument>--app-image</argument>
+                                <argument>${project.build.directory}/dist/${app.name}</argument>
+                                <argument>--name</argument>
+                                <argument>${app.name}</argument>
+                                <argument>--app-version</argument>
+                                <argument>${app.version}</argument>
+                                <argument>--vendor</argument>
+                                <argument>${app.vendor}</argument>
+                                <argument>--description</argument>
+                                <argument>${app.description}</argument>
+                                <argument>--license-file</argument>
+                                <argument>${project.basedir}/LICENSE</argument>
+                                <argument>--dest</argument>
+                                <argument>${project.build.directory}/installer</argument>
+                                <argument>--win-upgrade-uuid</argument>
+                                <argument>${app.upgradeUuid}</argument>
+                                <argument>--win-dir-chooser</argument>
+                                <argument>--win-menu</argument>
+                                <argument>--win-menu-group</argument>
+                                <argument>${app.name}</argument>
+                                <argument>--win-shortcut</argument>
+                                <argument>--win-shortcut-prompt</argument>
+                                <!-- Per-user installation without administrator rights -->
+                                <argument>--win-per-user-install</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Sign the installer EXE/MSI after jpackage created it; skipped if no installer was built -->
+                        <id>sign-installer</id>
+                        <phase>install</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${signing.skip}</skip>
+                            <executable>powershell</executable>
+                            <arguments>
+                                <argument>-NoProfile</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${signing.script}</argument>
+                                <argument>-Path</argument>
+                                <argument>${project.build.directory}/installer/${app.name}-${app.version}.${installer.type}</argument>
+                                <argument>-Description</argument>
+                                <argument>${app.name} installer</argument>
+                                <argument>-Url</argument>
+                                <argument>${project.url}</argument>
+                                <argument>-Optional</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+    <profiles>
+        <!--
+            Windows deployment profiles. Common ways to ship a Windows desktop app are an EXE installer
+            (end users), an MSI (Intune/GPO/SCCM), MSIX (Store/App Installer, always signed), a portable
+            ZIP, or package managers such as winget/Chocolatey. This project builds an EXE installer by
+            default, an MSI on request, and always a portable ZIP.
+
+            -Pinstaller     build target/installer/RadioTrail-<version>.exe (needs WiX on the PATH)
+            -Pmsi           build a per-machine MSI instead (Intune/GPO/SCCM, needs WiX)
+            -Psign          sign the application EXE and the installer (needs SignTool and a certificate)
+        -->
+        <profile>
+            <id>installer</id>
+            <properties>
+                <deploy.installer.skip>false</deploy.installer.skip>
+            </properties>
+        </profile>
+        <profile>
+            <!-- Enables Authenticode signing; credentials come from the environment, see docs/CODE-SIGNING.md -->
+            <id>sign</id>
+            <properties>
+                <signing.skip>false</signing.skip>
+            </properties>
+        </profile>
+        <profile>
+            <!--
+                MSI for managed deployment (Intune/GPO/SCCM). Per-machine on purpose: per-user MSI packages
+                cannot be rolled out in the SYSTEM context. Use -Pmsi instead of -Pinstaller.
+            -->
+            <id>msi</id>
+            <properties>
+                <installer.type>msi</installer.type>
+                <deploy.installer.skip>false</deploy.installer.skip>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>jpackage-installer</id>
+                                <configuration combine.self="override">
+                                    <skip>${deploy.installer.skip}</skip>
+                                    <environmentVariables>
+                                        <PATH>${wix.home};${env.PATH}</PATH>
+                                    </environmentVariables>
+                                    <executable>${java.home}/bin/jpackage</executable>
+                                    <arguments>
+                                        <argument>--type</argument>
+                                        <argument>msi</argument>
+                                        <argument>--app-image</argument>
+                                        <argument>${project.build.directory}/dist/${app.name}</argument>
+                                        <argument>--name</argument>
+                                        <argument>${app.name}</argument>
+                                        <argument>--app-version</argument>
+                                        <argument>${app.version}</argument>
+                                        <argument>--vendor</argument>
+                                        <argument>${app.vendor}</argument>
+                                        <argument>--description</argument>
+                                        <argument>${app.description}</argument>
+                                        <argument>--license-file</argument>
+                                        <argument>${project.basedir}/LICENSE</argument>
+                                        <argument>--dest</argument>
+                                        <argument>${project.build.directory}/installer</argument>
+                                        <argument>--win-upgrade-uuid</argument>
+                                        <argument>${app.upgradeUuid}</argument>
+                                        <argument>--win-dir-chooser</argument>
+                                        <argument>--win-menu</argument>
+                                        <argument>--win-menu-group</argument>
+                                        <argument>${app.name}</argument>
+                                        <argument>--win-shortcut</argument>
+                                        <argument>--win-shortcut-prompt</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

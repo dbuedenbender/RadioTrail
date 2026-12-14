@@ -1,0 +1,192 @@
+<p align="center">
+  <img src="docs/images/banner.svg" alt="RadioTrail: every signal around your laptop on one map" width="100%">
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/dbuedenbender/RadioTrail?label=download&color=2563eb" alt="Latest release"></a>
+  <a href="../../actions/workflows/build.yml"><img src="https://github.com/dbuedenbender/RadioTrail/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <img src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0b1220" alt="Windows 10 and 11">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-16a34a" alt="Apache License 2.0"></a>
+</p>
+
+# RadioTrail
+
+**Your laptop is surrounded by radio signals. RadioTrail shows you all of them.**
+
+GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and trackers in the room, the cell towers your modem talks to: RadioTrail picks them up with the hardware your Windows laptop already has, shows them live, and remembers on a map where each one was strongest. No extra hardware, no account, no cloud.
+
+<p align="center">
+  <img src="docs/images/features.svg" alt="GNSS, Wi-Fi, Bluetooth LE and cellular in one app" width="100%">
+</p>
+
+## A look inside
+
+<p align="center">
+  <img src="docs/images/map.webp" alt="Map: recorded walk through Cologne, coloured by accuracy, with cellular and Bluetooth sightings" width="100%">
+  <br><sub><b>Map</b> – a walk through Cologne. The track is coloured by accuracy; orange dots mark cellular cells (large = serving cell), violet dots beacons and trackers, teal dots other Bluetooth devices – each where it was received best.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/bluetooth.webp" alt="Bluetooth: live signal of one device for tracking it down"></td>
+    <td width="50%"><img src="docs/images/wifi.webp" alt="Wi-Fi: channel usage on 2.4 GHz and 5/6 GHz"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Bluetooth</b> – live signal of a single device: walk around and follow <i>warmer</i> / <i>colder</i>.</sub></td>
+    <td><sub><b>Wi-Fi</b> – channel usage on 2.4 GHz and 5/6 GHz; dark = strong signal.</sub></td>
+  </tr>
+</table>
+
+## What you can do with it
+
+| | |
+|---|---|
+| **Find a lost tracker or beacon** | Pick a Bluetooth device and walk around: the live signal tells you *warmer* or *colder*, like the children's game. |
+| **Check GNSS reception at a site** | The sky plot shows every satellite and, over time, which part of the sky is blocked by buildings or trees. |
+| **Plan a Wi-Fi installation** | See every access point, channel usage on 2.4, 5 and 6 GHz, and which networks support Wi-Fi 6/7 or roaming. |
+| **Map coverage along a route** | Drive or walk a route and RadioTrail marks where each beacon, each Bluetooth device with a fixed address and each cell was received best. Export as GPX for Google Earth or QGIS, or as CSV for Excel. |
+| **Get a time source without internet** | RadioTrail can serve the GNSS time as an NTP server to other computers on your network. |
+
+## Highlights
+
+- **Works with what you have.** Uses the GNSS module, Wi-Fi and Bluetooth adapters and the mobile broadband modem built into many business laptops. Whatever is missing is simply skipped.
+- **Measures, does not guess.** Accuracy, DOP, CEP50 and 2DRMS show how reliable a position is; jitter while standing still is not counted as distance.
+- **Offline map.** Every map tile you have viewed is cached for 30 days, so the map keeps working in the field. Without any cached tiles a built-in world map is shown.
+- **Private by design.** Measurements stay in memory until you export them. No telemetry, no update check, no account.
+- **German and English**, switchable at any time while measuring.
+
+## Get started
+
+1. Download the installer, the MSI or the portable ZIP from [Releases](../../releases/latest):
+
+   | Package | Use |
+   |---|---|
+   | `RadioTrail-<version>.exe` | Installer for end users (per user, no administrator rights needed) |
+   | `RadioTrail-<version>.msi` | Managed rollout via Intune, GPO or SCCM (per machine) |
+   | `RadioTrail-<version>-windows-x64.zip` | Portable: unzip and run `RadioTrail.exe`; no installation |
+
+2. Enable *Settings > Privacy & security > Location*, including location access for desktop apps.
+3. Start RadioTrail. Positioning starts immediately; go near a window for the first satellite fix.
+4. For the individual satellites, click **Restart as administrator** on the *Satellites* page. Windows only hands satellite data to elevated programs; your recorded points are kept.
+
+The official release builds are code-signed. Local builds without `-Psign` are unsigned, so Windows SmartScreen may warn on the first start.
+
+**Project status:** version 0.1.0, early public release. Windows 10/11 on x64 only. Feedback and bug reports are welcome, see [Support](#support).
+
+The user interface is German on Windows systems whose display language is German and English on all others. The language can be switched in the application; that choice is saved and wins over the system language.
+
+---
+
+## Requirements
+
+| Purpose | What | Notes |
+|---|---|---|
+| Running the application | Windows 10 or 11 (x64) | The installed application ships its own Java runtime. |
+| Building | JDK 25 or newer | `JAVA_HOME` must point to it. With an older JDK the build stops right at the start. |
+| Building | Maven 3.9 or newer | Not needed when you use the bundled wrapper (`mvnw.cmd`), which downloads Maven on first use. |
+| Installer (`-Pinstaller` or `-Pmsi`) | WiX Toolset | WiX 3.14, or `wix.exe` 4 or newer with the UI and Util extensions. The build prepends `%LOCALAPPDATA%\WixToolset314` to the `PATH`; use `-Dwix.home=<dir>` for a different location. |
+| Code signing (`-Psign`) | Windows SDK SignTool and a trusted code-signing certificate | OV/EV certificate, certificate in the Windows store or a cloud signing service. See `docs/CODE-SIGNING.md`. |
+
+The project only runs on Windows because it calls Windows APIs (WinRT, WLAN API, Bluetooth API, SetupAPI) through JNA.
+
+## Build and run
+
+Run all commands in the project folder, in PowerShell or `cmd`:
+
+```bat
+mvnw.cmd clean test                                     :: compile and run the unit tests
+mvnw.cmd clean javafx:run                               :: start the application from source
+mvnw.cmd clean package                                  :: compile, run the tests and build the jar
+mvnw.cmd clean install                                  :: portable app + ZIP, no WiX needed
+mvnw.cmd clean install -Pinstaller                      :: installer EXE (per user)
+mvnw.cmd clean install -Pmsi                            :: MSI for managed deployment (per machine)
+mvnw.cmd clean install -Pinstaller -Psign                :: signed app EXE and signed installer
+mvnw.cmd clean install -Pmsi -Psign                      :: signed app EXE and signed MSI
+```
+
+In Git Bash the wrapper is `./mvnw` instead of `mvnw.cmd`.
+
+- `clean install` writes the portable app to `target\dist\RadioTrail\` and the ZIP to `target\dist\RadioTrail-<version>-windows-x64.zip`.
+- `clean install -Pinstaller` additionally writes the installer to `target\installer\`. The `installer` profile is optional: without it the build never needs WiX.
+
+IntelliJ IDEA, NetBeans and VS Code open the project directly as a Maven project. Run `mvnw.cmd javafx:run` (or the Maven `javafx:run` goal) to start it from source; the installer profiles are the commands listed above.
+
+## Code signing
+
+Release builds are signed with the Windows SDK SignTool. The build signs `RadioTrail.exe` before it is put into the portable ZIP and the installer, then signs the installer EXE or MSI itself.
+
+Signing is opt-in via `-Psign` and needs credentials in the environment:
+
+```powershell
+# Certificate file (PFX)
+$env:SIGNING_PFX = 'C:\path\to\codesigning.pfx'
+$env:SIGNING_PFX_PASSWORD = '...'
+.\mvnw.cmd clean install -Pinstaller -Psign
+
+# Or a certificate in the Windows certificate store
+$env:SIGNING_THUMBPRINT = '0123456789ABCDEF...'
+.\mvnw.cmd clean install -Pmsi -Psign
+```
+
+A self-signed certificate is only useful for testing; Windows SmartScreen requires a certificate from a trusted CA or a cloud signing service. Details, CI secrets and the `SIGNING_COMMAND` hook for Azure Trusted Signing/KeyLocker are in [`docs/CODE-SIGNING.md`](docs/CODE-SIGNING.md).
+
+For a new installer that replaces an installed version, increase `app.version` in `pom.xml`. Never change `app.upgradeUuid` next to it: Windows uses it to recognise that the new setup replaces the older version.
+
+## Installation and deployment
+
+Common ways to ship a Windows desktop application and what this project provides:
+
+| Format | Typical use | In this project |
+|---|---|---|
+| EXE installer (jpackage/WiX) | End users: double-click to install, uninstall via *Settings > Apps* | `-Pinstaller`, `target\installer\RadioTrail-<version>.exe` |
+| MSI | Managed rollout via Intune, GPO or SCCM (per machine) | `-Pmsi`, `target\installer\RadioTrail-<version>.msi` |
+| Portable ZIP | No installation, USB stick, quick testing | `clean install`, `target\dist\RadioTrail-<version>-windows-x64.zip` |
+| MSIX / Microsoft Store | Store distribution and automatic updates | Not included: needs a signed MSIX and a Store identity |
+| winget / Chocolatey / Scoop | Distribution through package managers | Not included: needs a published manifest |
+
+The EXE installer installs per user (`--win-per-user-install`), so no administrator rights are needed; the MSI installs per machine for managed environments. The installer lets the user pick a target folder and creates Start menu and desktop shortcuts. Uninstalling works through *Settings > Apps* like any other Windows application. The portable ZIP only needs to be unpacked; `RadioTrail.exe` in its root starts the app.
+
+For a per-machine EXE installer (requires administrator rights), remove `--win-per-user-install` from the `jpackage-installer` execution in `pom.xml`.
+
+The application itself runs without administrator rights. Only the satellite view needs them: Windows hands out individual satellites only to programs running as administrator; without that you get position and DOP only. "Restart as administrator" relaunches the application elevated and keeps recorded points and sightings.
+
+Position and Wi-Fi scanning require location access for desktop apps to be enabled under *Privacy & security > Location* in Windows settings.
+
+## Data
+
+| What | Where |
+|---|---|
+| Map tile cache | `%LOCALAPPDATA%\RadioTrail\tiles` |
+| Diagnostic log | `%LOCALAPPDATA%\RadioTrail\logs` |
+| Language setting | Registry, `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail\i18n` |
+| Session handoff on *Restart as administrator* | `%TEMP%\radiotrail-session-*.bin`, deleted by the elevated instance after reading |
+
+Measurement points are kept in memory only. They are written to disk when you export them, and briefly when you restart the application as administrator (see above). The diagnostic log contains only lifecycle and error messages; no measurement data is written to it.
+
+## Exported altitudes
+
+Every position source reports the reference system of its altitude. CSV exports contain it in the column *Altitude reference*; GPX tracks name the references used in the track's `<desc>` element, because GPX itself does not define what `<ele>` refers to. The Win32 location API reports heights above the WGS84 ellipsoid, which in Germany are about 36–50 m higher than heights above mean sea level. Many GPX tools assume mean sea level, so convert ellipsoidal heights before comparing them with map or survey altitudes.
+
+## Data and network access
+
+RadioTrail has no account, no telemetry and no automatic update check. It does contact network services:
+
+| Purpose | Service | Data |
+|---|---|---|
+| Positioning indoors | Microsoft location service (via the Windows Location API) | Visible Wi-Fi networks (BSSIDs, signal strengths) |
+| Map | Esri World Street Map via `server.arcgisonline.com` | Tile coordinates for the shown map area and the IP address |
+| Time service (opt-in) | Local NTP/SNTP server in the app | Incoming time requests from the local network |
+
+The map is cached locally (see *Data*); the time service is off by default. No location or measurement data is sent anywhere else. On first start, Windows may ask for location access under *Privacy & security > Location*.
+
+## Support
+
+Open an issue in this repository. Include the Windows version, the affected hardware (GNSS, Wi-Fi, Bluetooth), the steps to reproduce, and – for GNSS problems – the text from *GNSS module > Copy to clipboard*.
+
+If RadioTrail misbehaves, open **Help** and click **Copy diagnostics**. The report contains the version, the Windows/Java environment and the local log; check it for personal data before pasting it into an issue.
+
+## License
+
+Copyright 2026 dbuedenbender.
+
+RadioTrail is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for the bundled components (JavaFX, JNA, Leaflet, Natural Earth, …). The full license texts and third-party notices are in [`licenses/`](licenses/); [`licenses/SOURCE-OFFER.md`](licenses/SOURCE-OFFER.md) contains the written offer for the source code of the GPL-licensed runtime components. They are copied next to `RadioTrail.exe` in the ZIP and in the installed application. The maps and map data also ship with their own license files under `src/main/resources/io/github/dbuedenbender/radiotrail/leaflet/`.

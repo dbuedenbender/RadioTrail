@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Leaflet and the coarse world map ship with the app so the map also starts offline -->
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<!-- The WebKit engine of the JavaFX WebView renders CSS 3D transforms incorrectly: tiles end up
+     offset or missing. Leaflet therefore positions via left/top and without zoom animation. -->
+<script>window.L_DISABLE_3D = true;</script>
+<script src="leaflet/leaflet.js"></script>
+<script src="leaflet/world.js"></script>
+<style>
+  html, body, #map { height: 100%; margin: 0; }
+  #map { background: #c6dcea; }
+  .offline-badge {
+    background: rgba(255, 243, 205, 0.95); color: #6b4e00; border: 1px solid #e0c060;
+    padding: 4px 8px; border-radius: 4px; font: 12px sans-serif; display: none;
+  }
+</style>
+</head>
+<body>
+<script>
+  // No navigation away from the map: block external links, forms and new windows.
+  // Placed before the map code so it also applies when Leaflet fails to load.
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('a[href]') : null;
+    if (link && link.getAttribute('href').charAt(0) !== '#') {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+  window.open = function () { return null; };
+</script>
+<div id="map"></div>
+<script>
+  var map = L.map('map', { preferCanvas: true, worldCopyJump: true, maxZoom: 19 })
+      .setView([51.1657, 10.4515], 6);
+
+  // Coarse offline world map (country borders) as the bottom layer; tiles lie on top
+  // and cover it once loaded. Missing tiles stay transparent.
+  // Separate pane below the tiles (tilePane has z-index 200).
+  map.createPane('basemap').style.zIndex = 150;
+
+  // Rings crossing the date line jump from +180 to -180 in the data; Leaflet then draws
+  // areas across the whole map. Russia and Fiji (2 jumps) are split at the date line into
+  // an eastern and a western part. Antarctica (1 jump, running around the pole) is closed
+  // along the southern edge; its second ring lies only on -90 degrees and is dropped.
+  // Holes of such polygons are lost in the process (the data has none there).
+  function jumpIndices(ring) {
+    var result = [];
+    for (var i = 1; i < ring.length; i++) {
+      if (Math.abs(ring[i][0] - ring[i - 1][0]) > 180) {
+        result.push(i);
+      }
+    }
+    return result;
+  }
+  function side(lon) {
+    return lon > 0 ? 180 : -180;
+  }
+  // Close an open point sequence that starts and ends on the date line along that line.
+  function closeAtEdge(points) {
+    var first = points[0], last = points[points.length - 1];
+    var lon = side(first[0]);
+    return [[lon, first[1]]].concat(points, [[lon, last[1]], [lon, first[1]]]);
+  }
+  function closeAroundPole(points) {
+    var first = points[0], last = points[points.length - 1];
+    var pole = last[1] < 0 ? -90 : 90;
+    return points.concat([[side(last[0]), last[1]], [side(last[0]), pole],
+                          [side(first[0]), pole], [side(first[0]), first[1]], first]);
+  }
+  // Ring without the duplicate closing point, rotated so that it starts at index 'start'.
+  function rotate(ring, start) {
+    var open = ring.slice(0, ring.length - 1);
+    return open.slice(start).concat(open.slice(0, start));
+  }
+  function fixAntimeridian(geojson) {
+    geojson.features.forEach(function (f) {
+      var g = f.geometry;
+      var polygons = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
+      var result = [];
+      polygons.forEach(function (polygon) {
+        var jumps = polygon.map(jumpIndices);
+        var odd = jumps.findIndex(function (j, i) {
+          return j.length % 2 === 1 && polygon[i].some(function (c) { return Math.abs(c[1]) < 89.9; });
+        });
+        if (odd >= 0) {
+          result.push([closeAroundPole(rotate(polygon[odd], jumps[odd][0] % (polygon[odd].length - 1)))]);
+        } else if (jumps[0].length === 2) {
+          var points = rotate(polygon[0], jumps[0][0]);
+          var cut = jumps[0][1] - jumps[0][0];
+          result.push([closeAtEdge(points.slice(0, cut))], [closeAtEdge(points.slice(cut))]);
+        } else {
+          result.push(polygon);
+        }
+      });
+      f.geometry = { type: 'MultiPolygon', coordinates: result };
+    });
+    return geojson;
+  }
+
+  L.geoJSON(fixAntimeridian(WORLD), {
+    pane: 'basemap',
+    renderer: L.canvas({ pane: 'basemap' }),
+    interactive: false,
+    style: { color: '#9a8f80', weight: 0.8, fillColor: '#f2efe9', fillOpacity: 1 },
+    attribution: 'Natural Earth'
+  }).addTo(map);
+
+  var TRANSPARENT = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  var tiles = null;
+  var tileErrors = 0;
+  var tileLoads = 0;
+
+  // Leaflet never reloads a failed tile. Hence: up to 3 quick retries, after that the tile
+  // stays in 'missingTiles' and is requested again every 20 s until it arrives.
+  var missingTiles = new Set();
+  var RetryTileLayer = L.TileLayer.extend({
+    _tileOnError: function (done, tile, e) {
+      var src = tile.getAttribute('data-src') || tile.src;
+      if (src === TRANSPARENT) {
+        return;
+      }
+      tile.setAttribute('data-src', src);
+      var retries = tile._retries || 0;
+      if (retries < 3) {
+        tile._retries = retries + 1;
+        setTimeout(function () { if (tile.isConnected) { tile.src = withRetry(src, tile._retries); } }, 1000 * tile._retries);
+        return;
+      }
+      missingTiles.add(tile);
+      L.TileLayer.prototype._tileOnError.call(this, done, tile, e);
+    }
+  });
+  function withRetry(src, n) {
+    return src.split('?')[0] + '?r=' + n;
+  }
+  setInterval(function () {
+    missingTiles.forEach(function (tile) {
+      if (!tile.isConnected) {
+        missingTiles.delete(tile);
+        return;
+      }
+      tile._retries = 3;
+      tile.src = withRetry(tile.getAttribute('data-src'), Date.now());
+    });
+  }, 20000);
+
+  // The app sets the tile source (local cache server); until then only the offline map.
+  function setTileSource(url, attribution) {
+    if (tiles !== null) {
+      map.removeLayer(tiles);
+    }
+    tiles = new RetryTileLayer(url, { maxZoom: 19, attribution: attribution, errorTileUrl: TRANSPARENT });
+    tiles.on('loading', function () { tileErrors = 0; tileLoads = 0; });
+    // The placeholder image of a failed tile also fires 'tileload' - don't count it.
+    tiles.on('tileload', function (e) {
+      if (e.tile.src !== TRANSPARENT) {
+        tileLoads++;
+        missingTiles.delete(e.tile);
+        if (missingTiles.size === 0) { setOffline(false); }
+      }
+    });
+    tiles.on('tileerror', function () { tileErrors++; });
+    tiles.on('load', function () { setOffline(tileErrors > 0 && tileLoads === 0); });
+    tiles.addTo(map);
+  }
+
+  var offlineDiv = null;
+  var offlineControl = L.control({ position: 'topright' });
+  offlineControl.onAdd = function () {
+    offlineDiv = L.DomUtil.create('div', 'offline-badge');
+    return offlineDiv;
+  };
+  offlineControl.addTo(map);
+
+  function setOffline(offline) {
+    offlineDiv.textContent = LABELS.offline;
+    offlineDiv.style.display = offline ? 'block' : 'none';
+  }
+
+  // Attribution without link
+  map.attributionControl.setPrefix('Leaflet');
+
+  var marker = null;
+  var circle = null;
+  var first = true;
+  var follow = true;
+
+  // Make the map follow the position; when off, the view stays where the user moved it
+  function setFollow(on) {
+    follow = on;
+    if (follow && marker !== null) {
+      map.panTo(marker.getLatLng());
+    }
+  }
+  var trackLayer = L.layerGroup().addTo(map);
+  var bleLayer = L.layerGroup().addTo(map);
+  var cellLayer = L.layerGroup().addTo(map);
+
+  // Cell sightings: [lat, lon, serving, tooltipHtml]; orange diamond look over a larger radius
+  function setCellSightings(points) {
+    cellLayer.clearLayers();
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      L.circleMarker([p[0], p[1]], {
+        radius: p[2] ? 8 : 5, weight: 2, color: '#9a3412',
+        fillColor: p[2] ? '#f97316' : '#fdba74', fillOpacity: 0.85
+      }).bindTooltip(p[3]).addTo(cellLayer);
+    }
+  }
+
+  // Bluetooth sightings: [lat, lon, beacon, tooltipHtml]; beacons violet, other devices turquoise
+  function setBleSightings(points) {
+    bleLayer.clearLayers();
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      L.circleMarker([p[0], p[1]], {
+        radius: 6, weight: 1, color: '#ffffff',
+        fillColor: p[2] ? '#7c3aed' : '#0891b2', fillOpacity: 0.9
+      }).bindTooltip(p[3]).addTo(bleLayer);
+    }
+  }
+
+  // Accuracy -> colour: 2 m green, 10 m yellow, >= 50 m red (logarithmic)
+  var RED = [211, 47, 47], YELLOW = [251, 192, 45], GREEN = [56, 142, 60];
+  function mix(a, b, t) {
+    return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')';
+  }
+  function qualityColor(acc) {
+    var p = 1 - Math.log(Math.max(2, Math.min(50, acc)) / 2) / Math.log(25);
+    return p < 0.5 ? mix(RED, YELLOW, p * 2) : mix(YELLOW, GREEN, (p - 0.5) * 2);
+  }
+
+  var lastTrackPoint = null;
+
+  function setTrack(points) {
+    trackLayer.clearLayers();
+    lastTrackPoint = null;
+    appendTrack(points);
+  }
+
+  function appendTrack(points) {
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      if (lastTrackPoint !== null) {
+        L.polyline([[lastTrackPoint[0], lastTrackPoint[1]], [p[0], p[1]]],
+          { color: qualityColor(p[2]), weight: 4, opacity: 0.9 }).addTo(trackLayer);
+      }
+      lastTrackPoint = p;
+    }
+  }
+
+  // Texts are set by the app in the selected language (setLabels)
+  var LABELS = { legend: 'Track accuracy:', altitude: 'Altitude', offline: 'Offline' };
+  var legendDiv = null;
+  function legendHtml() {
+    return LABELS.legend + ' '
+      + '<span style="color:' + qualityColor(2) + '">&#9632; &le;2 m</span> '
+      + '<span style="color:' + qualityColor(10) + '">&#9632; 10 m</span> '
+      + '<span style="color:' + qualityColor(50) + '">&#9632; &ge;50 m</span>';
+  }
+  var legend = L.control({ position: 'bottomleft' });
+  legend.onAdd = function () {
+    legendDiv = L.DomUtil.create('div');
+    legendDiv.style.cssText = 'background:rgba(255,255,255,0.85);padding:4px 6px;border-radius:4px;font:12px sans-serif';
+    legendDiv.innerHTML = legendHtml();
+    return legendDiv;
+  };
+  legend.addTo(map);
+
+  function setLabels(labels) {
+    LABELS = labels;
+    if (legendDiv) {
+      legendDiv.innerHTML = legendHtml();
+    }
+  }
+
+  function updatePosition(lat, lon, acc, alt) {
+    var pos = [lat, lon];
+    if (marker === null) {
+      marker = L.marker(pos).addTo(map);
+      circle = L.circle(pos, { radius: acc, weight: 1, fillOpacity: 0.15 }).addTo(map);
+    } else {
+      marker.setLatLng(pos);
+      circle.setLatLng(pos);
+      circle.setRadius(acc);
+    }
+    var text = lat.toFixed(6) + ', ' + lon.toFixed(6) + ' (± ' + Math.round(acc) + ' m)';
+    if (alt !== null) {
+      text += '<br>' + LABELS.altitude + ': ' + alt.toFixed(1) + ' m';
+    }
+    if (marker.getTooltip()) {
+      marker.setTooltipContent(text);
+    } else {
+      marker.bindTooltip(text);
+    }
+    if (first) {
+      map.setView(pos, 17);
+      first = false;
+    } else if (follow) {
+      map.panTo(pos);
+    }
+  }
+</script>
+</body>
+</html>

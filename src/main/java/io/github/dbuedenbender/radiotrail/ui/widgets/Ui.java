@@ -1,0 +1,71 @@
+package io.github.dbuedenbender.radiotrail.ui.widgets;
+
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import javafx.scene.Node;
+import javafx.scene.control.Control;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.GridPane;
+
+/** Shared UI helpers: tooltips, key/value rows and formatting. */
+public final class Ui {
+
+    private Ui() {
+    }
+
+    public static Tooltip tooltip(String text) {
+        Tooltip tooltip = new Tooltip(text);
+        tooltip.setWrapText(true);
+        tooltip.setMaxWidth(380);
+        return tooltip;
+    }
+
+    /** Sets the tooltip from the key if there is a text for it. */
+    public static void tip(Node node, String key) {
+        String text = I18n.opt(key);
+        if (text == null) {
+            return;
+        }
+        if (node instanceof Control control) {
+            control.setTooltip(tooltip(text));
+        } else {
+            Tooltip.install(node, tooltip(text));
+        }
+    }
+
+    /** Row "label  value"; label and tooltip ({@code key + ".tip"}) come from the translation. */
+    public static void keyValueRow(GridPane grid, String key, String value) {
+        Label name = new Label(I18n.t(key));
+        name.getStyleClass().add("kv-key");
+        tip(name, key + ".tip");
+        Label text = new Label(value);
+        text.getStyleClass().add("kv-value");
+        text.setWrapText(true);
+        grid.addRow(grid.getRowCount(), name, text);
+    }
+
+    public static String duration(Duration d) {
+        if (d == null) {
+            return "-";
+        }
+        long seconds = d.getSeconds();
+        if (seconds < 60) {
+            return I18n.t("fmt.seconds", String.format("%.1f", d.toMillis() / 1000.0));
+        }
+        if (seconds < 3600) {
+            return I18n.t("fmt.minutes", Long.toString(seconds / 60), String.format("%02d", seconds % 60));
+        }
+        return I18n.t("fmt.hours", Long.toString(seconds / 3600), String.format("%02d", seconds / 60 % 60),
+                String.format("%02d", seconds % 60));
+    }
+
+    /** Date/time in local time with the pattern from the translation (e.g. "fmt.dateTime"). */
+    public static String dateTime(Instant instant, String patternKey) {
+        return instant == null ? "-"
+                : DateTimeFormatter.ofPattern(I18n.t(patternKey), I18n.locale()).withZone(ZoneId.systemDefault()).format(instant);
+    }
+}

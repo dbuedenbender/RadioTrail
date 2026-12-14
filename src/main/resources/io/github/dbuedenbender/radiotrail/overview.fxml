@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.dbuedenbender.radiotrail.ui.widgets.DopIndicator?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.OverviewController">
+    <content>
+<VBox styleClass="view">
+    <children>
+        <HBox styleClass="view-header">
+            <children>
+                <VBox spacing="2.0">
+                    <children>
+                        <Label text="%primary.title" styleClass="view-title" minWidth="-Infinity" />
+                        <Label text="%primary.subtitle" styleClass="view-subtitle" />
+                    </children>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button minWidth="-Infinity" text="%primary.reset" onAction="#resetTrack">
+                    <tooltip><Tooltip text="%primary.reset.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </Button>
+            </children>
+        </HBox>
+        <GridPane hgap="16.0" vgap="16.0">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="50.0" />
+                <ColumnConstraints percentWidth="50.0" />
+            </columnConstraints>
+            <children>
+                <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="0" GridPane.rowIndex="0" GridPane.columnSpan="2">
+                    <children>
+                        <Label text="%primary.card.position" styleClass="card-title" />
+                        <HBox spacing="28.0" alignment="BOTTOM_LEFT">
+                            <children>
+                                <VBox spacing="2.0">
+                                    <children>
+                                        <Label text="%primary.latitude" styleClass="kv-key">
+                                            <tooltip><Tooltip text="%primary.latitude.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                        </Label>
+                                        <Label fx:id="latitudeLabel" styleClass="big-value" />
+                                    </children>
+                                </VBox>
+                                <VBox spacing="2.0">
+                                    <children>
+                                        <Label text="%primary.longitude" styleClass="kv-key">
+                                            <tooltip><Tooltip text="%primary.longitude.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                        </Label>
+                                        <Label fx:id="longitudeLabel" styleClass="big-value" />
+                                    </children>
+                                </VBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label fx:id="sourceLabel" styleClass="chip, chip-other">
+                                    <tooltip><Tooltip text="%primary.source.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                            </children>
+                        </HBox>
+                        <GridPane hgap="16.0" vgap="8.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="130.0" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <children>
+                                <Label text="%primary.accuracy" styleClass="kv-key" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.accuracy.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="accuracyLabel" styleClass="kv-value" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+                                <Label text="%primary.status" styleClass="kv-key" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.status.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="statusLabel" styleClass="kv-value" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                            </children>
+                        </GridPane>
+                    </children>
+                </VBox>
+                <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                    <children>
+                        <Label text="%primary.card.quality" styleClass="card-title" />
+                        <GridPane hgap="16.0" vgap="8.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="130.0" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <children>
+                                <Label text="%primary.dop" styleClass="kv-key" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.dop.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <HBox alignment="CENTER_LEFT" spacing="12.0" GridPane.rowIndex="0" GridPane.columnIndex="1">
+                                    <children>
+                                        <Label fx:id="dopLabel" styleClass="kv-value" />
+                                        <DopIndicator fx:id="dopIndicator" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </GridPane>
+                        <Label text="%primary.dop.hint" styleClass="hint" wrapText="true" />
+                    </children>
+                </VBox>
+                <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                    <children>
+                        <Label text="%primary.card.motion" styleClass="card-title" />
+                        <GridPane hgap="16.0" vgap="8.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="130.0" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <children>
+                                <Label text="%primary.speed" styleClass="kv-key" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.speed.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="speedLabel" styleClass="kv-value" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+                                <Label text="%primary.heading" styleClass="kv-key" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.heading.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="headingLabel" styleClass="kv-value" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                                <Label text="%primary.distance" styleClass="kv-key" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.distance.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="distanceLabel" styleClass="kv-value" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                            </children>
+                        </GridPane>
+                    </children>
+                </VBox>
+                <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="0" GridPane.rowIndex="2" GridPane.columnSpan="2">
+                    <children>
+                        <Label text="%primary.card.altitudeTime" styleClass="card-title" />
+                        <GridPane hgap="16.0" vgap="8.0">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="130.0" />
+                                <ColumnConstraints hgrow="ALWAYS" />
+                            </columnConstraints>
+                            <children>
+                                <Label text="%primary.altitude" styleClass="kv-key" GridPane.rowIndex="0" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.altitude.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="altitudeLabel" styleClass="kv-value" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+                                <Label text="%primary.time" styleClass="kv-key" GridPane.rowIndex="1" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%primary.time.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="timestampLabel" styleClass="kv-value" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+                            </children>
+                        </GridPane>
+                    </children>
+                </VBox>
+            </children>
+        </GridPane>
+    </children>
+</VBox>
+    </content>
+</ScrollPane>

@@ -1,0 +1,119 @@
+package io.github.dbuedenbender.radiotrail.ui.widgets;
+
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.stage.FileChooser;
+
+/**
+ * Common flow for all exports: save dialog with one or more formats, append the file extension,
+ * write and report the result in the status line.
+ */
+public final class ExportDialog {
+
+    /** Writes the data to the chosen file. */
+    @FunctionalInterface
+    public interface Writer {
+        void write(Path file) throws IOException;
+    }
+
+    /**
+     * A file format.
+     *
+     * @param extension extension without dot, e.g. "gpx"
+     * @param filterKey key for the description in the dialog
+     */
+    public record Format(String extension, String filterKey, Writer writer) {
+        public static Format gpx(Writer writer) {
+            return new Format("gpx", "export.gpxFilter", writer);
+        }
+
+        public static Format csv(Writer writer) {
+            return new Format("csv", "export.csvFilter", writer);
+        }
+    }
+
+    private static final DateTimeFormatter FILE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+
+    private ExportDialog() {
+    }
+
+    /**
+     * @param anchor   any node in the window (for the dialog owner)
+     * @param status   status line for success or error
+     * @param titleKey title of the dialog
+     * @param baseName file name without timestamp and extension
+     * @param doneKey  message with {0} = count, {1} = file name
+     * @param count    number of exported entries
+     * @param formats  first format is preselected
+     */
+    public static void run(Node anchor, Label status, String titleKey, String baseName, String doneKey, int count,
+            Format... formats) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle(I18n.t(titleKey));
+        for (Format f : formats) {
+            chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(I18n.t(f.filterKey()), "*." + f.extension()));
+        }
+        String stamp = baseName + "_" + FILE_STAMP.format(LocalDateTime.now());
+        chooser.setInitialFileName(formats.length == 1 ? stamp + "." + formats[0].extension() : stamp);
+        File file = chooser.showSaveDialog(anchor.getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        Format format = choose(file.getName(), chooser.getSelectedExtensionFilter(), formats);
+        if (!file.getName().toLowerCase().endsWith("." + format.extension())) {
+            file = new File(file.getPath() + "." + format.extension());
+        }
+        try {
+            write(format, file.toPath());
+            status.setText(I18n.t(doneKey, Integer.toString(count), file.getName()));
+        } catch (IOException e) {
+            status.setText(I18n.t("export.failed", String.valueOf(e.getMessage())));
+        }
+    }
+
+    /**
+     * Writes into a temporary file next to the target and only then replaces it: a failed export
+     * (disk full, file locked by Excel) leaves neither a partial file nor a damaged older file behind.
+     */
+    static void write(Format format, Path target) throws IOException {
+        Path dir = target.toAbsolutePath().getParent();
+        Path tmp = Files.createTempFile(dir, ".radiotrail-export-", ".part");
+        try {
+            format.writer().write(tmp);
+            try {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+    }
+
+    /** Format by the typed extension, otherwise by the selected filter, otherwise the first one. */
+    public static Format choose(String fileName, FileChooser.ExtensionFilter selected, Format... formats) {
+        String name = fileName.toLowerCase();
+        for (Format f : formats) {
+            if (name.endsWith("." + f.extension())) {
+                return f;
+            }
+        }
+        if (selected != null) {
+            for (Format f : formats) {
+                if (selected.getExtensions().contains("*." + f.extension())) {
+                    return f;
+                }
+            }
+        }
+        return formats[0];
+    }
+}

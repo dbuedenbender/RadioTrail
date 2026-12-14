@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.ShellController">
+    <fx:define>
+        <ToggleGroup fx:id="navigation" />
+        <ToggleGroup fx:id="languages" />
+    </fx:define>
+    <left>
+        <VBox styleClass="sidebar">
+            <children>
+                <HBox styleClass="brand">
+                    <children>
+                        <StackPane styleClass="brand-mark">
+                            <children>
+                                <Region fx:id="brandIcon" styleClass="brand-icon" />
+                            </children>
+                        </StackPane>
+                        <VBox alignment="CENTER_LEFT">
+                            <children>
+                                <Label text="%app.title" styleClass="app-title" />
+                                <Label text="%app.subtitle" styleClass="app-subtitle" />
+                            </children>
+                        </VBox>
+                    </children>
+                </HBox>
+                <ToggleButton fx:id="navOverview" text="%nav.overview" styleClass="nav-button" toggleGroup="$navigation" onAction="#showOverview">
+                    <tooltip><Tooltip text="%nav.overview.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navMap" text="%nav.map" styleClass="nav-button" toggleGroup="$navigation" onAction="#showMap">
+                    <tooltip><Tooltip text="%nav.map.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navAnalysis" text="%nav.analysis" styleClass="nav-button" toggleGroup="$navigation" onAction="#showAnalysis">
+                    <tooltip><Tooltip text="%nav.analysis.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navWifi" text="%nav.wifi" styleClass="nav-button" toggleGroup="$navigation" onAction="#showWifi">
+                    <tooltip><Tooltip text="%nav.wifi.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navBluetooth" text="%nav.bluetooth" styleClass="nav-button" toggleGroup="$navigation" onAction="#showBluetooth">
+                    <tooltip><Tooltip text="%nav.bluetooth.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navCellular" text="%nav.cellular" styleClass="nav-button" toggleGroup="$navigation" onAction="#showCellular">
+                    <tooltip><Tooltip text="%nav.cellular.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navSatellites" text="%nav.satellites" styleClass="nav-button" toggleGroup="$navigation" onAction="#showSatellites">
+                    <tooltip><Tooltip text="%nav.satellites.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <ToggleButton fx:id="navDevice" text="%nav.device" styleClass="nav-button" toggleGroup="$navigation" onAction="#showDevice">
+                    <tooltip><Tooltip text="%nav.device.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <Region VBox.vgrow="ALWAYS" />
+                <Separator styleClass="nav-divider">
+                    <VBox.margin>
+                        <Insets top="6.0" right="8.0" bottom="10.0" left="8.0" />
+                    </VBox.margin>
+                </Separator>
+                <ToggleButton fx:id="navHelp" text="%nav.help" styleClass="nav-button" toggleGroup="$navigation" onAction="#showHelp">
+                    <tooltip><Tooltip text="%nav.help.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </ToggleButton>
+                <HBox styleClass="lang-switch">
+                    <children>
+                        <ToggleButton fx:id="langDe" text="DE" userData="de" styleClass="lang-button" toggleGroup="$languages" onAction="#switchLanguage">
+                            <tooltip><Tooltip text="%lang.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </ToggleButton>
+                        <ToggleButton fx:id="langEn" text="EN" userData="en" styleClass="lang-button" toggleGroup="$languages" onAction="#switchLanguage">
+                            <tooltip><Tooltip text="%lang.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </ToggleButton>
+                    </children>
+                </HBox>
+                <Label fx:id="providerLabel" styleClass="sidebar-footer" />
+                <Label fx:id="versionLabel" styleClass="sidebar-version" />
+            </children>
+        </VBox>
+    </left>
+    <center>
+        <StackPane fx:id="content" />
+    </center>
+    <bottom>
+        <HBox styleClass="status-bar">
+            <children>
+                <Region fx:id="statusDot" styleClass="status-dot" />
+                <Label fx:id="statusText" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="fixInfo">
+                    <tooltip><Tooltip text="%shell.fixInfo.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </Label>
+            </children>
+        </HBox>
+    </bottom>
+</BorderPane>

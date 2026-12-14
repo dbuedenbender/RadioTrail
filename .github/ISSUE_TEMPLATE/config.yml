@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/dbuedenbender/RadioTrail#readme
+    about: Read the README and the help page before opening an issue.
+  - name: Security issue
+    url: https://github.com/dbuedenbender/RadioTrail/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.

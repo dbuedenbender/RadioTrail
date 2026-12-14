@@ -1,0 +1,289 @@
+package io.github.dbuedenbender.radiotrail.track;
+
+import io.github.dbuedenbender.radiotrail.i18n.Text;
+import io.github.dbuedenbender.radiotrail.service.BackgroundService;
+import io.github.dbuedenbender.radiotrail.location.Fix;
+import io.github.dbuedenbender.radiotrail.location.LocationProvider;
+import io.github.dbuedenbender.radiotrail.location.PositionSource;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Supplier;
+
+/**
+ * Polls the location in a dedicated thread (COM is thread-bound), maintains the track and samples, and reports every
+ * change to the listeners. No JavaFX: the listeners run in the service thread; all getters are thread-safe.
+ */
+public final class GeoPositionService {
+
+    /** Maximum number of stored samples (2 h at 1 Hz). */
+    static final int MAX_HISTORY = 7200;
+    private static final long RETRY_MS = 10_000;
+
+    private final Supplier<LocationProvider> providers;
+    private final long intervalMillis;
+    private final long retryMillis;
+    /** Service thread only; survives reopening the source. */
+    private Fix previousFix;
+    private final TrackCalculator trackCalculator = new TrackCalculator();
+    private final Deque<Sample> history = new ArrayDeque<>();
+    private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private volatile Fix fix;
+    private volatile Motion motion;
+    private volatile Text status = Text.of("svc.notStarted");
+    private volatile boolean error;
+    private volatile String provider;
+    private volatile Duration timeToFirstFix;
+    private volatile Duration timeToFirstSatelliteFix;
+    /** Supplies the Wi-Fi values for each sample; without a source they stay empty. */
+    private volatile Supplier<RadioContext> radioContext = () -> RadioContext.NONE;
+    private volatile Instant startedAt;
+    private Thread worker;
+
+    /**
+     * @param providers      opens the location source (in the service thread)
+     * @param intervalMillis interval between polls
+     */
+    public GeoPositionService(Supplier<LocationProvider> providers, long intervalMillis) {
+        this(providers, intervalMillis, RETRY_MS);
+    }
+
+    GeoPositionService(Supplier<LocationProvider> providers, long intervalMillis, long retryMillis) {
+        this.providers = providers;
+        this.intervalMillis = intervalMillis;
+        this.retryMillis = retryMillis;
+    }
+
+    /** For tests: without a location source. */
+    GeoPositionService() {
+        this(() -> {
+            throw new IllegalStateException("no location source");
+        }, 1000);
+    }
+
+    /** Called after every change, in the service thread or the caller's thread. */
+    public void addListener(Runnable listener) {
+        listeners.add(listener);
+    }
+
+    public void removeListener(Runnable listener) {
+        listeners.remove(listener);
+    }
+
+    /** Source of the Wi-Fi values written into each sample. */
+    public void setRadioContext(Supplier<RadioContext> source) {
+        radioContext = source;
+    }
+
+    /** Latest position, null while none is available. */
+    public Fix fix() {
+        return fix;
+    }
+
+    public Motion motion() {
+        return motion;
+    }
+
+    /** Plain-text status of the location. */
+    public Text status() {
+        return status;
+    }
+
+    /** true if the status reports a problem (e.g. access denied). */
+    public boolean error() {
+        return error;
+    }
+
+    /** Name of the location API in use, null while none is open. */
+    public String provider() {
+        return provider;
+    }
+
+    public Instant startedAt() {
+        return startedAt;
+    }
+
+    /** Time from start to the first position (any source), null while there is none. */
+    public Duration timeToFirstFix() {
+        return timeToFirstFix;
+    }
+
+    /** Time-to-First-Fix: time from start to the first satellite position, null while there is none. */
+    public Duration timeToFirstSatelliteFix() {
+        return timeToFirstSatelliteFix;
+    }
+
+    /** Samples since start or the last reset, oldest first. */
+    public List<Sample> history() {
+        synchronized (history) {
+            return new ArrayList<>(history);
+        }
+    }
+
+    /**
+     * Restores saved samples (after the restart with admin rights). The track is recalculated from the
+     * fixes. Call before the service is started.
+     */
+    public void restore(List<Sample> samples) {
+        Motion restored = null;
+        if (!samples.isEmpty()) {
+            // The poller works with System.nanoTime(); shift the saved times onto the same time base
+            // so that the last sample is "now"
+            long now = System.nanoTime();
+            Instant last = samples.get(samples.size() - 1).receivedAt();
+            for (Sample s : samples) {
+                restored = trackCalculator.update(s.fix(), now - Duration.between(s.receivedAt(), last).toNanos());
+                addSample(s);
+            }
+        }
+        if (restored != null) {
+            motion = restored;
+            fix = samples.get(samples.size() - 1).fix();
+        }
+        changed();
+    }
+
+    /** Resets distance, track and samples. */
+    public void resetTrack() {
+        motion = trackCalculator.reset();
+        synchronized (history) {
+            history.clear();
+        }
+        changed();
+    }
+
+    public synchronized void start() {
+        if (worker != null) {
+            return;
+        }
+        markStarted(Instant.now());
+        worker = new Thread(this::run, "gps-poller");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    public synchronized void stop() {
+        if (worker != null) {
+            worker.interrupt();
+            worker = null;
+        }
+    }
+
+    /** After an unexpected error the source is reopened after {@code retryMillis}. */
+    private void run() {
+        try {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    poll();
+                } catch (RuntimeException | Error e) {
+                    // Errors too: otherwise the thread ends silently and the last position looks current
+                    reportError(e);
+                }
+                Thread.sleep(retryMillis);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void poll() throws InterruptedException {
+        try (LocationProvider location = providers.get()) {
+            provider = location.name();
+            setStatus(Text.of("svc.waiting", location.name()), false);
+            while (!Thread.currentThread().isInterrupted()) {
+                Fix current = location.read();
+                if (current != null) {
+                    Motion currentMotion = track(current);
+                    boolean isNew = isNewFix(previousFix, current);
+                    previousFix = current;
+                    fix = current;
+                    motion = currentMotion;
+                    if (isNew) {
+                        record(createSample(current, currentMotion, radioContext.get()));
+                    }
+                    setStatus(Text.of("svc.ok", location.name()), false);
+                } else {
+                    setStatus(Text.of("svc.withProvider", location.statusText(), location.name()), location.hasError());
+                }
+                Thread.sleep(intervalMillis);
+            }
+        }
+    }
+
+    private void reportError(Throwable e) {
+        try {
+            setStatus(Text.of("svc.error", BackgroundService.describe(e)), true);
+        } catch (RuntimeException | Error ignored) {
+            // a listener throws on the error status as well; the service keeps trying anyway
+        }
+    }
+
+    /** Continues the track with a fix taken now. */
+    Motion track(Fix current) {
+        return trackCalculator.update(current, System.nanoTime());
+    }
+
+    void markStarted(Instant start) {
+        startedAt = start;
+    }
+
+    /** Adds a sample to the history and determines the time to the first fix. */
+    void record(Sample sample) {
+        addSample(sample);
+        if (startedAt != null) {
+            Duration sinceStart = Duration.between(startedAt, sample.receivedAt());
+            if (timeToFirstFix == null) {
+                timeToFirstFix = sinceStart;
+            }
+            if (timeToFirstSatelliteFix == null && sample.fix().positionSource() == PositionSource.SATELLITE) {
+                timeToFirstSatelliteFix = sinceStart;
+            }
+        }
+    }
+
+    private void addSample(Sample sample) {
+        synchronized (history) {
+            history.addLast(sample);
+            while (history.size() > MAX_HISTORY) {
+                history.removeFirst();
+            }
+        }
+    }
+
+    static Sample createSample(Fix current, Motion motion, RadioContext radio) {
+        return new Sample(Instant.now(), current, motion.distanceMeters(), speedKmh(current, motion),
+                radio.wifiAccessPoints(), radio.wifiRssi());
+    }
+
+    /** The poller delivers the same fix repeatedly; it only counts as new if its timestamp differs. */
+    static boolean isNewFix(Fix previous, Fix current) {
+        if (previous == null) {
+            return true;
+        }
+        if (previous == current) {
+            return false;
+        }
+        return current.timestamp() == null || !current.timestamp().equals(previous.timestamp());
+    }
+
+    private static double speedKmh(Fix fix, Motion motion) {
+        return !Double.isNaN(fix.speedMps()) ? fix.speedMps() * 3.6 : motion.speedKmh();
+    }
+
+    private void setStatus(Text text, boolean isError) {
+        status = text;
+        error = isError;
+        changed();
+    }
+
+    private void changed() {
+        for (Runnable listener : listeners) {
+            listener.run();
+        }
+    }
+}

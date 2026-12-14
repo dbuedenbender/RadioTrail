@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox styleClass="view" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.BluetoothController">
+    <children>
+        <HBox styleClass="view-header">
+            <children>
+                <VBox spacing="2.0">
+                    <children>
+                        <Label text="%ble.title" styleClass="view-title" minWidth="-Infinity" />
+                        <Label fx:id="statusLabel" styleClass="view-subtitle" wrapText="true" />
+                    </children>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <Button minWidth="-Infinity" text="%ble.rescan" onAction="#rescan" styleClass="primary">
+                    <tooltip><Tooltip text="%ble.rescan.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </Button>
+                <Button minWidth="-Infinity" text="%ble.export" onAction="#exportCsv">
+                    <tooltip><Tooltip text="%ble.export.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </Button>
+                <Button minWidth="-Infinity" text="%ble.sightings.export" onAction="#exportSightings">
+                    <tooltip><Tooltip text="%ble.sightings.export.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </Button>
+            </children>
+        </HBox>
+        <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+            <tabs>
+                <Tab text="%ble.tab.devices">
+                    <tooltip><Tooltip text="%ble.tab.devices.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
+                        <VBox styleClass="tab-content">
+                            <children>
+                                <VBox styleClass="card" spacing="10.0">
+                                    <children>
+                                        <Label text="%ble.card.adapter" styleClass="card-title" />
+                                        <GridPane fx:id="adapterGrid" hgap="24.0" vgap="6.0" />
+                                    </children>
+                                </VBox>
+                                <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" />
+                                <TableView fx:id="deviceTable" VBox.vgrow="ALWAYS" />
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+                <Tab fx:id="detailTab" text="%ble.tab.detail">
+                    <tooltip><Tooltip text="%ble.tab.detail.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
+                        <StackPane fx:id="detailHolder" styleClass="tab-content" />
+                    </content>
+                </Tab>
+                <Tab text="%ble.tab.paired">
+                    <tooltip><Tooltip text="%ble.tab.paired.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
+                        <VBox styleClass="tab-content">
+                            <children>
+                                <Label text="%ble.paired.hint" styleClass="hint" wrapText="true" />
+                                <TableView fx:id="pairedTable" VBox.vgrow="ALWAYS" />
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+                <Tab text="%ble.tab.types">
+                    <tooltip><Tooltip text="%ble.tab.types.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
+                        <HBox fx:id="typesBox" styleClass="tab-content" spacing="16.0" />
+                    </content>
+                </Tab>
+                <Tab text="%ble.tab.history">
+                    <tooltip><Tooltip text="%ble.tab.history.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
+                        <VBox styleClass="tab-content">
+                            <children>
+                                <LineChart fx:id="countChart" title="%chart.bleCount" styleClass="card" createSymbols="false" animated="false" VBox.vgrow="ALWAYS">
+                                    <xAxis><NumberAxis label="%chart.minutes" autoRanging="false" lowerBound="-60" upperBound="0" tickUnit="5" /></xAxis>
+                                    <yAxis><NumberAxis label="%chart.count" forceZeroInRange="true" /></yAxis>
+                                </LineChart>
+                            </children>
+                        </VBox>
+                    </content>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </children>
+</VBox>

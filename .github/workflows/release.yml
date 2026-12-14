@@ -1,0 +1,160 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to release (for example v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Check tag matches pom.xml
+        shell: pwsh
+        run: |
+          [xml]$pom = Get-Content pom.xml
+          $version = [string]$pom.project.version
+          if ($env:RELEASE_TAG -ne "v$version") {
+            throw "Tag $env:RELEASE_TAG does not match pom.xml version $version"
+          }
+
+      - name: Check code signing configuration
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+          THUMBPRINT: ${{ secrets.WINDOWS_SIGNING_THUMBPRINT }}
+          SIGNING_COMMAND: ${{ secrets.WINDOWS_SIGNING_COMMAND }}
+        run: |
+          if (-not $env:PFX_BASE64 -and -not $env:THUMBPRINT -and -not $env:SIGNING_COMMAND) {
+            throw 'Code signing is not configured. Set WINDOWS_SIGNING_PFX_BASE64 (+ WINDOWS_SIGNING_PFX_PASSWORD), WINDOWS_SIGNING_THUMBPRINT or WINDOWS_SIGNING_COMMAND as repository secrets.'
+          }
+          if ($env:PFX_BASE64 -and -not $env:PFX_PASSWORD) {
+            throw 'WINDOWS_SIGNING_PFX_PASSWORD is required when WINDOWS_SIGNING_PFX_BASE64 is set.'
+          }
+
+      - name: Prepare code signing
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+          THUMBPRINT: ${{ secrets.WINDOWS_SIGNING_THUMBPRINT }}
+          SIGNING_COMMAND: ${{ secrets.WINDOWS_SIGNING_COMMAND }}
+        run: |
+          if ($env:PFX_BASE64) {
+            $path = Join-Path $env:RUNNER_TEMP 'radiotrail-signing.pfx'
+            $base64 = $env:PFX_BASE64 -replace '\s', ''
+            [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($base64))
+            "SIGNING_PFX=$path" | Out-File -FilePath $env:GITHUB_ENV -Append
+            "SIGNING_PFX_PASSWORD=$env:PFX_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+          if ($env:THUMBPRINT) {
+            "SIGNING_THUMBPRINT=$env:THUMBPRINT" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+          if ($env:SIGNING_COMMAND) {
+            "SIGNING_COMMAND=$env:SIGNING_COMMAND" | Out-File -FilePath $env:GITHUB_ENV -Append
+          }
+
+      - name: Ensure WiX Toolset 3
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset -y --no-progress
+            $wix = Get-ChildItem 'C:\Program Files (x86)\WiX Toolset*' -Directory | Select-Object -First 1
+            if ($null -eq $wix) { throw 'WiX Toolset installation failed' }
+            "$($wix.FullName)\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          }
+
+      - name: Build signed EXE installer and portable ZIP
+        run: .\mvnw.cmd -B clean install -Pinstaller -Psign
+
+      - name: Stage EXE and ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force staging | Out-Null
+          Copy-Item target\installer\*.exe staging\
+          Copy-Item target\dist\*.zip staging\
+
+      - name: Build signed MSI
+        run: .\mvnw.cmd -B -DskipTests clean install -Pmsi -Psign
+
+      - name: Stage MSI and checksums
+        shell: pwsh
+        run: |
+          Copy-Item target\installer\*.msi staging\
+          Get-ChildItem staging -File | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
+          } | Set-Content staging\SHA256SUMS.txt -Encoding ascii
+
+      - name: Prepare release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $version = [string]([xml](Get-Content pom.xml)).project.version
+          $lines = @(Get-Content CHANGELOG.md)
+          $heading = $lines | Select-String -Pattern "^##\s*\[?$([regex]::Escape($version))\]?" | Select-Object -First 1
+          if ($heading) {
+            $start = $heading.LineNumber
+            $next = $lines | Select-String -Pattern '^##\s' | Where-Object { $_.LineNumber -gt $start } | Select-Object -First 1
+            $end = if ($next) { $next.LineNumber - 1 } else { $lines.Count }
+            if ($end -gt $start) {
+              $lines[$start..($end - 1)] | Set-Content release-notes.md -Encoding utf8
+            }
+          }
+          if ((Test-Path release-notes.md) -and (Get-Item release-notes.md).Length -eq 0) {
+            Remove-Item release-notes.md
+          }
+          if (Test-Path release-notes.md) {
+            Write-Host "Using CHANGELOG.md section for $version"
+          } else {
+            Write-Host "No CHANGELOG.md section for $version; using generated notes"
+          }
+
+      - name: Verify release artifacts
+        shell: pwsh
+        run: .\build\verify-release.ps1 -Directory staging
+
+      - name: Publish GitHub release draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem staging -File).FullName
+          $arguments = @($env:RELEASE_TAG, '--title', "RadioTrail $env:RELEASE_TAG", '--draft', '--verify-tag')
+          if (Test-Path release-notes.md) {
+            $arguments += @('--notes-file', 'release-notes.md')
+          } else {
+            $arguments += '--generate-notes'
+          }
+          $arguments += $files
+          gh release create @arguments
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:SIGNING_PFX -and (Test-Path -LiteralPath $env:SIGNING_PFX)) {
+            Remove-Item -LiteralPath $env:SIGNING_PFX -Force
+          }

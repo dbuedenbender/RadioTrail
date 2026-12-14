@@ -1,0 +1,97 @@
+name: Bug report
+description: Report a reproducible problem with RadioTrail
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem.
+
+        Please remove coordinates, SSIDs/BSSIDs, Bluetooth names and addresses,
+        IMEI, phone numbers and other personal data before posting logs or
+        screenshots.
+
+  - type: input
+    id: version
+    attributes:
+      label: RadioTrail version
+      description: Shown in the sidebar, for example v0.1.0.
+      placeholder: v0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Run `winver` if you are unsure.
+      placeholder: Windows 11 24H2 (26100)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected area
+      options:
+        - GNSS / satellites
+        - Wi-Fi
+        - Bluetooth
+        - Cellular
+        - Map
+        - Export
+        - Installer / uninstall
+        - User interface
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware
+      description: GNSS module, Wi-Fi/Bluetooth adapter, mobile broadband modem, or "none" if not relevant.
+      placeholder: Intel AX211, u-blox NEO-M9N, Fibocom L850-GL
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include error messages if there are any.
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Open Help and click "Copy diagnostics", then paste the report here.
+        Remove personal data first. The report contains the app version,
+        Windows/Java environment and the local log.
+      render: text
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed coordinates, SSIDs/BSSIDs, Bluetooth addresses and other personal data from this report.
+          required: true

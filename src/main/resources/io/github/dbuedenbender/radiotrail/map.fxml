@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.web.WebView?>
+
+<VBox styleClass="view" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.MapController">
+    <children>
+        <HBox styleClass="view-header">
+            <children>
+                <VBox spacing="2.0">
+                    <children>
+                        <Label text="%map.title" styleClass="view-title" minWidth="-Infinity" />
+                        <Label fx:id="positionLabel" styleClass="view-subtitle" wrapText="true" />
+                    </children>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS" />
+                <CheckBox fx:id="followToggle" text="%map.follow" selected="true" minWidth="-Infinity" onAction="#toggleFollow">
+                    <tooltip><Tooltip text="%map.follow.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </CheckBox>
+                <CheckBox fx:id="cellToggle" text="%map.cell" minWidth="-Infinity" onAction="#toggleBle">
+                    <tooltip><Tooltip text="%map.cell.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </CheckBox>
+                <CheckBox fx:id="bleToggle" text="%map.ble" minWidth="-Infinity" onAction="#toggleBle">
+                    <tooltip><Tooltip text="%map.ble.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </CheckBox>
+            </children>
+        </HBox>
+        <StackPane styleClass="card, map-card" VBox.vgrow="ALWAYS">
+            <children>
+                <WebView fx:id="mapView" />
+            </children>
+        </StackPane>
+    </children>
+</VBox>
