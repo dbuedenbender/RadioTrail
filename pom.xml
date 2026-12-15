@@ -178,6 +178,7 @@
                             <options>
                                 <option>-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=localhost:8000</option>
                                 <option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+                                <option>--sun-misc-unsafe-memory-access=allow</option>
                             </options>
                         </configuration>
                     </execution>
@@ -188,6 +189,7 @@
                             <options>
                                 <option>-agentlib:jdwp=transport=dt_socket,server=n,address=${jpda.address}</option>
                                 <option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+                                <option>--sun-misc-unsafe-memory-access=allow</option>
                             </options>
                         </configuration>
                     </execution>
@@ -202,6 +204,7 @@
 				<option>${profiler.jvmargs.arg4}</option>
 				<option>${profiler.jvmargs.arg5}</option>
 				<option>--enable-native-access=javafx.graphics,javafx.web,com.sun.jna</option>
+				<option>--sun-misc-unsafe-memory-access=allow</option>
                             </options>
                         </configuration>
                     </execution>
