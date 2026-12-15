@@ -73,9 +73,10 @@ public final class SntpServer implements AutoCloseable {
                 if (reply == null) {
                     continue;
                 }
-                s.send(new DatagramPacket(reply, reply.length, request.getSocketAddress()));
+                // Count before sending so a client that has the reply also sees the updated status.
                 lastClient = request.getAddress().getHostAddress();
                 requests++;
+                s.send(new DatagramPacket(reply, reply.length, request.getSocketAddress()));
             } catch (IOException e) {
                 // closed: the loop ends; otherwise only this one packet was affected
             }
