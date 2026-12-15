@@ -37,6 +37,37 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
   </tr>
 </table>
 
+### Satellites and time
+
+<p align="center">
+  <img src="docs/images/satellites.png" alt="Satellites page: sky plot with GPS, Galileo, GLONASS and BeiDou satellites, the reception summary and the signal-to-noise ratio of every satellite" width="100%">
+  <br><sub><b>Sky</b> – the sky above you, north up, the horizon at the edge. Dot size follows signal strength; filled dots are used for the fix, rings are only seen. Shaded sectors show where buildings or trees keep blocking satellites: red = never received, yellow = partly, green = mostly. The panel on the right has the plain numbers: visible / received / used, the best four signal strengths, DOP, position, altitude, speed and the error ellipse.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="60%"><img src="docs/images/satellites-table.png" alt="Satellite table with system, orbit, elevation, azimuth and signal-to-noise ratio, plus a summary per system" width="100%"></td>
+    <td width="40%"><img src="docs/images/satellites-time.png" alt="GNSS time next to the PC clock, and the switch for the built-in NTP service" width="100%"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Table</b> – every satellite with system, orbit, elevation, azimuth and signal-to-noise ratio, sortable by any column; below it a summary per system.</sub></td>
+    <td><sub><b>Time</b> – GNSS time next to your PC's clock, including the offset – and the switch that turns RadioTrail into an NTP server for your network.</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="37%"><img src="docs/images/detail-dop.png" alt="DOP: PDOP 1.0, HDOP 0.7, VDOP 0.7 in the green, very good range" width="100%"></td>
+    <td width="26%"><img src="docs/images/detail-motion.png" alt="Motion: speed, heading and distance" width="100%"></td>
+    <td width="37%"><img src="docs/images/detail-altitude.png" alt="Altitude above mean sea level and the local time with UTC offset" width="100%"></td>
+  </tr>
+  <tr>
+    <td><sub><b>How good is the fix?</b> – DOP rates the satellite geometry: green is very good, red is poor.</sub></td>
+    <td><sub><b>Motion</b> – speed, heading and distance covered.</sub></td>
+    <td><sub><b>Altitude and time</b> – above mean sea level, in your time zone.</sub></td>
+  </tr>
+</table>
+
 ## What you can do with it
 
 | | |
