@@ -212,19 +212,18 @@ The map is cached locally (see *Data*); the time service is off by default. No l
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org). The full policy – scope, build and signing process, team roles, privacy and signature verification – is in [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
 
-- **What is signed:** `RadioTrail.exe`, the installer (`RadioTrail-<version>.exe`) and the MSI (`RadioTrail-<version>.msi`). The `RadioTrail.exe` inside the portable ZIP is the same signed executable. The bundled Java runtime, JavaFX and JNA libraries are unmodified third-party binaries with their own signatures (or unsigned where upstream ships them unsigned); see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- **Where and how:** Only the [Release workflow](.github/workflows/release.yml) signs, on GitHub-hosted runners (`windows-latest`), for a `v*` tag that matches `pom.xml`. Local builds never receive a SignPath signature. Every signing request is approved by a project approver by hand.
-- **Committers and reviewers:** Daniel ([@dbuedenbender](https://github.com/dbuedenbender)) – sole maintainer, holds all roles.
-- **Approvers:** Daniel ([@dbuedenbender](https://github.com/dbuedenbender)).
-- **Privacy:** This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only network contacts are the ones listed under [Data and network access](#data-and-network-access): the Microsoft location service (through the Windows Location API), map tiles from Esri (`server.arcgisonline.com`) and the optional local NTP server. No telemetry, no account, no update check. Third-party components are described in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [`licenses/`](licenses/).
-- **Verify a download:** `Get-AuthenticodeSignature .\RadioTrail.exe | Format-List Status, SignerCertificate` in PowerShell; the signer name shows SignPath Foundation once signed.
-- **Status:** Application to the SignPath Foundation is in progress. Details for contributors and maintainers are in [`docs/CODE-SIGNING.md`](docs/CODE-SIGNING.md).
+- **What is signed:** `RadioTrail.exe`, the installer (`RadioTrail-<version>.exe`) and the MSI (`RadioTrail-<version>.msi`). The `RadioTrail.exe` inside the portable ZIP is the same signed executable. Bundled third-party binaries keep their own signatures; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Where and how:** Only the [Release workflow](.github/workflows/release.yml) signs, on GitHub-hosted runners (`windows-latest`), for a `v*` tag that matches `pom.xml`. Local builds never receive a SignPath signature.
+- **Status:** Application to the SignPath Foundation is under review; current releases are unsigned. Build-side details for contributors and maintainers are in [`docs/CODE-SIGNING.md`](docs/CODE-SIGNING.md).
+- **Verify a download:** `Get-AuthenticodeSignature .\RadioTrail.exe | Format-List Status, SignerCertificate` in PowerShell; a correctly signed file shows `Status: Valid` and SignPath Foundation as the signer.
 
 ## Support
 
 Open an issue in this repository. Include the Windows version, the affected hardware (GNSS, Wi-Fi, Bluetooth), the steps to reproduce, and – for GNSS problems – the text from *GNSS module > Copy to clipboard*.
+
+Do not report security problems in a public issue; use the private channel described in [SECURITY.md](SECURITY.md).
 
 If RadioTrail misbehaves, open **Help** and click **Copy diagnostics**. The report contains the version, the Windows/Java environment and the local log; check it for personal data before pasting it into an issue.
 

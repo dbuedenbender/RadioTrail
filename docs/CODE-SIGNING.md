@@ -1,6 +1,6 @@
 # Code signing
 
-> The project's public [code signing policy](../README.md#code-signing-policy)
+> The project's public [code signing policy](../CODE_SIGNING_POLICY.md)
 > describes what is signed through SignPath Foundation and who approves it.
 
 RadioTrail is a Windows desktop application. Signing the binaries with
