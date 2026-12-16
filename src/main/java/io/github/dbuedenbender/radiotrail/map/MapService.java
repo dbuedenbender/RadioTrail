@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.map;
 
+import io.github.dbuedenbender.radiotrail.support.Diagnostics;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -26,6 +28,7 @@ public final class MapService {
             s.start();
             server = s;
         } catch (IOException | RuntimeException e) {
+            Diagnostics.error("Tile server not started", e);
             server = null;
         }
     }

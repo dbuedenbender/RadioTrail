@@ -55,7 +55,11 @@ public final class PositionTexts {
         if (fix == null || (Double.isNaN(fix.pdop()) && Double.isNaN(fix.hdop()) && Double.isNaN(fix.vdop()))) {
             return "-";
         }
-        return String.format("P %s / H %s / V %s", dop(fix.pdop()), dop(fix.hdop()), dop(fix.vdop()));
+        String text = String.format("P %s / H %s / V %s", dop(fix.pdop()), dop(fix.hdop()), dop(fix.vdop()));
+        if (!Double.isNaN(fix.gdop())) {
+            text += " / G " + dop(fix.gdop());
+        }
+        return Double.isNaN(fix.tdop()) ? text : text + " / T " + dop(fix.tdop());
     }
 
     /** PDOP, HDOP as fallback; NaN without fix. */

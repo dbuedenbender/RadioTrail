@@ -234,7 +234,9 @@ public final class WifiScanner implements WifiSource {
                 bssid.equalsIgnoreCase(connectedBssid),
                 (macBytes[0] & 0x02) != 0,
                 (int) Math.round((e.getShort(BSS_BEACON_PERIOD) & 0xFFFF) * 1.024),
-                WifiMath.roundedDistance(rssi, frequencyMHz));
+                WifiMath.roundedDistance(rssi, frequencyMHz),
+                MacVendors.of(bssid),
+                ie.accessPointName());
     }
 
     private static String ssid(Pointer p, long offset) {

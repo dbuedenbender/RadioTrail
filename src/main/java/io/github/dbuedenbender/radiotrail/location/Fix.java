@@ -19,6 +19,8 @@ public final class Fix implements java.io.Serializable {
     private final double pdop;
     private final double hdop;
     private final double vdop;
+    private final double gdop;
+    private final double tdop;
 
     Fix(double latitude, double longitude, double errorRadiusMeters,
             double altitude, double altitudeErrorMeters, Instant timestamp) {
@@ -30,6 +32,14 @@ public final class Fix implements java.io.Serializable {
             double altitude, double altitudeErrorMeters, Instant timestamp,
             AltitudeReference altitudeReference, double speedMps, double headingDegrees, PositionSource positionSource,
             double pdop, double hdop, double vdop) {
+        this(latitude, longitude, errorRadiusMeters, altitude, altitudeErrorMeters, timestamp, altitudeReference,
+                speedMps, headingDegrees, positionSource, pdop, hdop, vdop, Double.NaN, Double.NaN);
+    }
+
+    Fix(double latitude, double longitude, double errorRadiusMeters,
+            double altitude, double altitudeErrorMeters, Instant timestamp,
+            AltitudeReference altitudeReference, double speedMps, double headingDegrees, PositionSource positionSource,
+            double pdop, double hdop, double vdop, double gdop, double tdop) {
         this.timestamp = timestamp;
         this.altitudeReference = altitudeReference;
         this.speedMps = speedMps;
@@ -38,6 +48,8 @@ public final class Fix implements java.io.Serializable {
         this.pdop = pdop;
         this.hdop = hdop;
         this.vdop = vdop;
+        this.gdop = gdop;
+        this.tdop = tdop;
         this.latitude = latitude;
         this.longitude = longitude;
         this.errorRadiusMeters = errorRadiusMeters;
@@ -75,4 +87,10 @@ public final class Fix implements java.io.Serializable {
     public double pdop() { return pdop; }
     public double hdop() { return hdop; }
     public double vdop() { return vdop; }
+
+    /** Geometric DOP (position and time), NaN before Windows build 20348 or if the receiver does not report it. */
+    public double gdop() { return gdop; }
+
+    /** Time DOP, NaN as for {@link #gdop()}. */
+    public double tdop() { return tdop; }
 }

@@ -66,6 +66,7 @@ public final class Elevation {
         } else {
             command.add(Path.of(System.getProperty("java.home"), "bin", "javaw.exe").toString());
             command.add("--enable-native-access=javafx.graphics,javafx.web,com.sun.jna");
+            command.add("--sun-misc-unsafe-memory-access=allow");
             String modulePath = System.getProperty("jdk.module.path");
             if (modulePath != null && !modulePath.isBlank()) {
                 command.add("--module-path");

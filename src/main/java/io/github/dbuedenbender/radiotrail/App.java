@@ -119,8 +119,8 @@ public class App extends Application {
     private void createServices() {
         position = new GeoPositionService(WindowsLocation::new, 1000);
         wifi = new WifiService(WifiScanner::new);
-        bluetooth = new BluetoothService(BluetoothScanner::new, GattReader::read, position::fix);
-        cellular = new CellularService(CellularScanner::new, position::fix);
+        bluetooth = new BluetoothService(BluetoothScanner::new, GattReader::read, position::currentFix);
+        cellular = new CellularService(CellularScanner::new, position::currentFix);
         gnss = new GnssService(WindowsSatelliteSource::new, Elevation.isElevated());
         maps = new MapService();
         timeServer = new SntpServer(gnss.clock());
@@ -228,6 +228,6 @@ public class App extends Application {
         Diagnostics.start();
         // Load map tiles through the proxy configured in Windows (corporate network)
         System.setProperty("java.net.useSystemProxies", "true");
-        launch();
+        launch(args);
     }
 }

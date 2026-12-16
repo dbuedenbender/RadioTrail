@@ -83,6 +83,8 @@ class FormattingTest {
         assertEquals("P 2,0 / H 1,5 / V -", PositionTexts.formatDop(fix));
         assertEquals("-", PositionTexts.formatDop(TestFixes.at(50, 8, 4, Instant.EPOCH)));
         assertEquals("-", PositionTexts.formatDop(null));
+        assertEquals("P 1,0 / H 0,8 / V 0,7 / G 1,2 / T 0,6",
+                PositionTexts.formatDop(TestFixes.withAllDops(1, 0.8, 0.7, 1.2, 0.6)));
         assertEquals(2.04, PositionTexts.qualityDop(fix));
     }
 

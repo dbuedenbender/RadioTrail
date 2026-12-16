@@ -114,6 +114,11 @@ public final class Diagnostics {
     private static void write(String text) {
         synchronized (LOCK) {
             try {
+                rotate();
+            } catch (IOException ignored) {
+                // e.g. open in another program: keep writing to the current file
+            }
+            try {
                 Files.createDirectories(LOG_DIR);
                 Files.writeString(LOG_FILE, text + System.lineSeparator(), StandardCharsets.UTF_8,
                         StandardOpenOption.CREATE, StandardOpenOption.APPEND);

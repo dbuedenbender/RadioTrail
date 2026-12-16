@@ -67,6 +67,8 @@ public class WifiController implements ViewLifecycle {
                 Tables.column("col.ssid", ap -> I18n.t(ap.name()), 150),
                 Tables.column("col.bssid", AccessPoint::bssid, 130),
                 rssiColumn,
+                Tables.column("col.apVendor", AccessPoint::vendor, 150),
+                Tables.column("col.apName", AccessPoint::deviceName, 130),
                 Tables.column("col.quality", AccessPoint::linkQuality, 80),
                 Tables.column("col.distance", AccessPoint::estimatedDistanceMeters, 85),
                 Tables.column("col.band", AccessPoint::band, 65),
@@ -112,8 +114,8 @@ public class WifiController implements ViewLifecycle {
         String scanInfo = I18n.t("wifi.lastScan", Ui.dateTime(snapshot.time(), "fmt.dateTime"))
                 + (snapshot.adapter() != null ? "  ·  " + snapshot.adapter() : "");
         statusLabel.setText(snapshot.error() != null ? I18n.t(snapshot.error()) : scanInfo);
-        showConnection(snapshot.connection(), snapshot.adapter());
         List<AccessPoint> accessPoints = snapshot.accessPoints();
+        showConnection(snapshot.connection(), snapshot.adapter(), accessPoints);
         apTable.getItems().setAll(accessPoints);
         apTable.sort();
         summaryLabel.setText(WifiPresenter.summary(accessPoints));
@@ -121,7 +123,7 @@ public class WifiController implements ViewLifecycle {
         showHistory();
     }
 
-    private void showConnection(WifiConnection c, String adapter) {
+    private void showConnection(WifiConnection c, String adapter, List<AccessPoint> accessPoints) {
         connectionGrid.getChildren().clear();
         if (c == null) {
             Ui.keyValueRow(connectionGrid, "wifi.conn.connection",
@@ -131,6 +133,11 @@ public class WifiController implements ViewLifecycle {
         Ui.keyValueRow(connectionGrid, "wifi.conn.ssid",
                 c.profile().equals(c.ssid()) ? c.ssid() : I18n.t("wifi.conn.profile", c.ssid(), c.profile()));
         Ui.keyValueRow(connectionGrid, "wifi.conn.bssid", c.bssid());
+        String device = accessPoints.stream().filter(AccessPoint::connected).findFirst()
+                .map(WifiPresenter::device).orElse("");
+        if (!device.isEmpty()) {
+            Ui.keyValueRow(connectionGrid, "wifi.conn.device", device);
+        }
         Ui.keyValueRow(connectionGrid, "wifi.conn.standard",
                 c.channel() != null ? I18n.t("wifi.conn.channel", c.standard(), Integer.toString(c.channel())) : I18n.t(c.standard()));
         Ui.keyValueRow(connectionGrid, "wifi.conn.signal",

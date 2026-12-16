@@ -10,6 +10,7 @@ import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
 
 /** Shared UI helpers: tooltips, key/value rows and formatting. */
 public final class Ui {
@@ -41,6 +42,7 @@ public final class Ui {
     public static void keyValueRow(GridPane grid, String key, String value) {
         Label name = new Label(I18n.t(key));
         name.getStyleClass().add("kv-key");
+        name.setMinWidth(Region.USE_PREF_SIZE);
         tip(name, key + ".tip");
         Label text = new Label(value);
         text.getStyleClass().add("kv-value");

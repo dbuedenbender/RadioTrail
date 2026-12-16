@@ -27,6 +27,7 @@ public final class WinRtLocation implements LocationProvider {
     private static final IID IID_IGeolocator = new IID("{A9C3BF62-4524-4989-8AA9-DE019D2E551F}");
     private static final IID IID_IGeocoordinateWithPoint = new IID("{FEEA0525-D22C-4D46-B527-0B96066FC7DB}");
     private static final IID IID_IGeocoordinateWithPositionData = new IID("{95E634BE-DBD6-40AC-B8F2-A65C0340D9A6}");
+    private static final IID IID_IGeocoordinateSatelliteData2 = new IID("{761C8CFD-A19D-5A51-80F5-71676115483E}");
     private static final IID IID_IGeoshape = new IID("{C99CA2AF-C729-43C1-8FAB-D6DEC914DF7E}");
 
     // IInspectable occupies vtable slots 0-5
@@ -50,6 +51,8 @@ public final class WinRtLocation implements LocationProvider {
     private static final int SATELLITE_PDOP = 6;
     private static final int SATELLITE_HDOP = 7;
     private static final int SATELLITE_VDOP = 8;
+    private static final int SATELLITE2_GDOP = 6;
+    private static final int SATELLITE2_TDOP = 7;
 
     private static final long TICKS_PER_SECOND = 10_000_000L;
     private static final long MAX_AGE_TICKS = 1 * TICKS_PER_SECOND;
@@ -65,7 +68,14 @@ public final class WinRtLocation implements LocationProvider {
 
     public WinRtLocation() {
         uninitialize = WinRt.initialize();
-        geolocator = WinRt.activate(CLASS_GEOLOCATOR, IID_IGeolocator);
+        try {
+            geolocator = WinRt.activate(CLASS_GEOLOCATOR, IID_IGeolocator);
+        } catch (RuntimeException | LinkageError e) {
+            if (uninitialize) {
+                WinRt.uninitialize();
+            }
+            throw e;
+        }
         geolocator.call(GEOLOCATOR_SET_DESIRED_ACCURACY, 1); // PositionAccuracy.High
     }
 
@@ -127,6 +137,8 @@ public final class WinRtLocation implements LocationProvider {
             double pdop = Double.NaN;
             double hdop = Double.NaN;
             double vdop = Double.NaN;
+            double gdop = Double.NaN;
+            double tdop = Double.NaN;
             PointerByReference pData = new PointerByReference();
             if (COMUtils.SUCCEEDED(coord.QueryInterface(new REFIID(IID_IGeocoordinateWithPositionData), pData))) {
                 ComPtr data = new ComPtr(pData.getValue());
@@ -142,6 +154,16 @@ public final class WinRtLocation implements LocationProvider {
                             pdop = readReferenceDouble(sat, SATELLITE_PDOP);
                             hdop = readReferenceDouble(sat, SATELLITE_HDOP);
                             vdop = readReferenceDouble(sat, SATELLITE_VDOP);
+                            PointerByReference pSat2 = new PointerByReference();
+                            if (COMUtils.SUCCEEDED(sat.QueryInterface(new REFIID(IID_IGeocoordinateSatelliteData2), pSat2))) {
+                                ComPtr sat2 = new ComPtr(pSat2.getValue());
+                                try {
+                                    gdop = readReferenceDouble(sat2, SATELLITE2_GDOP);
+                                    tdop = readReferenceDouble(sat2, SATELLITE2_TDOP);
+                                } finally {
+                                    sat2.Release();
+                                }
+                            }
                         } finally {
                             sat.Release();
                         }
@@ -157,7 +179,7 @@ public final class WinRtLocation implements LocationProvider {
                     altitudeReference,
                     readReferenceDouble(coord, COORD_SPEED),
                     readReferenceDouble(coord, COORD_HEADING),
-                    source, pdop, hdop, vdop);
+                    source, pdop, hdop, vdop, gdop, tdop);
         } finally {
             coord.Release();
         }

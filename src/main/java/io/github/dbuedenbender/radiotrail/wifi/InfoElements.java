@@ -28,6 +28,7 @@ final class InfoElements {
     boolean dot11r;
     boolean ftmResponder;
     final Set<Integer> akms = new HashSet<>();
+    private final VendorElements vendor = new VendorElements();
 
     static InfoElements parse(byte[] b) {
         InfoElements ie = new InfoElements();
@@ -74,6 +75,7 @@ final class InfoElements {
                 dot11v = bit(b, s, len, 19);       // BSS Transition
                 ftmResponder = bit(b, s, len, 70); // Fine Timing Measurement Responder
             }
+            case 133 -> vendor.ciscoCcx(b, s, len);
             case 191 -> vht = true;
             case 192 -> { // VHT Operation
                 vht = true;
@@ -87,7 +89,8 @@ final class InfoElements {
                     };
                 }
             }
-            case 221 -> { // Vendor Specific: Microsoft WPA
+            case 221 -> { // Vendor Specific: Microsoft WPA, access point name
+                vendor.vendorSpecific(b, s, len);
                 if (len >= 4 && (b[s] & 0xFF) == 0x00 && (b[s + 1] & 0xFF) == 0x50
                         && (b[s + 2] & 0xFF) == 0xF2 && (b[s + 3] & 0xFF) == 0x01) {
                     wpa1 = true;
@@ -243,6 +246,10 @@ final class InfoElements {
 
     Integer utilizationPercent() {
         return utilization255 == null ? null : (int) Math.round(utilization255 * 100.0 / 255);
+    }
+
+    String accessPointName() {
+        return vendor.accessPointName();
     }
 
     String roaming() {

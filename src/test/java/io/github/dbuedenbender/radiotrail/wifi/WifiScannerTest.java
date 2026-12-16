@@ -242,6 +242,66 @@ class WifiScannerTest {
     }
 
     @Nested
+    class NameAndVendor {
+
+        private static byte[] vendor(int oui, int[] head, String name) {
+            byte[] text = name.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            int[] data = new int[3 + head.length + text.length];
+            data[0] = oui >> 16;
+            data[1] = oui >> 8 & 0xFF;
+            data[2] = oui & 0xFF;
+            System.arraycopy(head, 0, data, 3, head.length);
+            for (int i = 0; i < text.length; i++) {
+                data[3 + head.length + i] = text[i] & 0xFF;
+            }
+            return ie(221, data);
+        }
+
+        private String name(byte[]... elements) {
+            return InfoElements.parse(ies(elements)).accessPointName();
+        }
+
+        @Test
+        void namesOfBusinessAccessPoints() {
+            assertEquals("AP-Lager", name(vendor(0x000B86, new int[] {1, 3, 0}, "AP-Lager")), "Aruba");
+            assertEquals("Büro 2", name(vendor(0x00156D, new int[] {1}, "Büro 2")), "Ubiquiti");
+            assertEquals("AP9", name(vendor(0x004096, new int[] {47}, "AP9\0\0")), "Cisco, padded");
+            assertEquals("ap-x", name(vendor(0x00A0F8, new int[] {1, 0, 0, 0, 0, 0, 0, 0, 4}, "ap-xzz")), "Extreme");
+            assertEquals("FAP", name(vendor(0x00090F, new int[] {10, 0, 2, 1, 'M', 1, 3}, "FAP")), "Fortinet");
+            int[] ccx = new int[30];
+            ccx[10] = 'C';
+            ccx[11] = '1';
+            assertEquals("C1", name(ie(133, ccx)), "Cisco CCX");
+        }
+
+        @Test
+        void wpsIsTheFallback() {
+            byte[] wps = vendor(0x0050F2, new int[] {4, 0x10, 0x23, 0, 2, 'M', '1', 0x10, 0x11, 0, 3}, "Box");
+            assertEquals("Box", name(wps));
+            assertEquals("AP-1", name(vendor(0x001392, new int[] {3}, "AP-1"), wps));
+            assertEquals("M1", name(vendor(0x0050F2, new int[] {4, 0x10, 0x23, 0, 2}, "M1")));
+        }
+
+        @Test
+        void otherSubtypesBinaryDataAndTruncationGiveNoName() {
+            assertNull(name(vendor(0x00156D, new int[] {2}, "x")));
+            assertNull(name(vendor(0x00156D, new int[] {1, 0x07, 0xFF}, "x")));
+            assertNull(name(vendor(0x0050F2, new int[] {4, 0x10, 0x11, 0, 9}, "Box")));
+            assertNull(name(vendor(0x000B86, new int[] {1}, "")));
+            assertNull(name(vendor(0x00090F, new int[] {10, 0, 1, 9}, "FAP")));
+            assertNull(name(WPA1));
+        }
+
+        @Test
+        void vendorFromAddress() {
+            assertTrue(MacVendors.of("2C:91:AB:00:00:01").startsWith("AVM"));
+            assertEquals(MacVendors.of("2C:91:AB:00:00:01"), MacVendors.of("2e:91:ab:00:00:01"), "virtual access point");
+            assertNull(MacVendors.of("FC:FF:FF:FF:FF:FF"));
+            assertNull(MacVendors.of(""));
+        }
+    }
+
+    @Nested
     class OtherElements {
 
         @Test

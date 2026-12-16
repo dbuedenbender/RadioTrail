@@ -79,11 +79,14 @@ public final class GnssService extends BackgroundService<GnssSnapshot, GnssServi
                     default -> {
                     }
                 }
-            } catch (RuntimeException | LinkageError e) {
-                publish(failure(String.valueOf(e.getMessage())));
             }
             Thread.sleep(RETRY_MS);
         }
+    }
+
+    @Override
+    protected long retryMillis() {
+        return RETRY_MS;
     }
 
     private void read(SatelliteSource source) throws InterruptedException {

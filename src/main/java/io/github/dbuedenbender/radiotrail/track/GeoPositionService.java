@@ -5,6 +5,7 @@ import io.github.dbuedenbender.radiotrail.service.BackgroundService;
 import io.github.dbuedenbender.radiotrail.location.Fix;
 import io.github.dbuedenbender.radiotrail.location.LocationProvider;
 import io.github.dbuedenbender.radiotrail.location.PositionSource;
+import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -24,16 +25,26 @@ public final class GeoPositionService {
     /** Maximum number of stored samples (2 h at 1 Hz). */
     static final int MAX_HISTORY = 7200;
     private static final long RETRY_MS = 10_000;
+    /** Without a new fix for this long, the position no longer counts as current. */
+    static final Duration CURRENT_FOR = Duration.ofSeconds(60);
+
+    /** A fix and the {@link System#nanoTime()} at which it arrived. */
+    record Fresh(Fix fix, long arrivedNanos) {
+    }
 
     private final Supplier<LocationProvider> providers;
     private final long intervalMillis;
     private final long retryMillis;
     /** Service thread only; survives reopening the source. */
     private Fix previousFix;
+    /** Service thread only; the same failure is logged once, not on every retry. */
+    private String loggedFailure;
     private final TrackCalculator trackCalculator = new TrackCalculator();
     private final Deque<Sample> history = new ArrayDeque<>();
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private volatile Fix fix;
+    /** Last fix that was new, for {@link #currentFix()}; null as soon as a read fails. */
+    private volatile Fresh fresh;
     private volatile Motion motion;
     private volatile Text status = Text.of("svc.notStarted");
     private volatile boolean error;
@@ -83,6 +94,18 @@ public final class GeoPositionService {
     /** Latest position, null while none is available. */
     public Fix fix() {
         return fix;
+    }
+
+    /**
+     * Position for data tied to the current place (sightings). Unlike {@link #fix()}, which keeps the last known
+     * position for display, this is null once the source fails or stops delivering new fixes.
+     */
+    public Fix currentFix() {
+        return current(fresh, System.nanoTime());
+    }
+
+    static Fix current(Fresh fresh, long nowNanos) {
+        return fresh == null || nowNanos - fresh.arrivedNanos() > CURRENT_FOR.toNanos() ? null : fresh.fix();
     }
 
     public Motion motion() {
@@ -194,6 +217,7 @@ public final class GeoPositionService {
     private void poll() throws InterruptedException {
         try (LocationProvider location = providers.get()) {
             provider = location.name();
+            Diagnostics.log("Positioning via " + provider);
             setStatus(Text.of("svc.waiting", location.name()), false);
             while (!Thread.currentThread().isInterrupted()) {
                 Fix current = location.read();
@@ -204,10 +228,12 @@ public final class GeoPositionService {
                     fix = current;
                     motion = currentMotion;
                     if (isNew) {
+                        fresh = new Fresh(current, System.nanoTime());
                         record(createSample(current, currentMotion, radioContext.get()));
                     }
                     setStatus(Text.of("svc.ok", location.name()), false);
                 } else {
+                    fresh = null;
                     setStatus(Text.of("svc.withProvider", location.statusText(), location.name()), location.hasError());
                 }
                 Thread.sleep(intervalMillis);
@@ -216,8 +242,14 @@ public final class GeoPositionService {
     }
 
     private void reportError(Throwable e) {
+        fresh = null;
+        String description = BackgroundService.describe(e);
+        if (!description.equals(loggedFailure)) {
+            loggedFailure = description;
+            Diagnostics.error("Positioning failed", e);
+        }
         try {
-            setStatus(Text.of("svc.error", BackgroundService.describe(e)), true);
+            setStatus(Text.of("svc.error", description), true);
         } catch (RuntimeException | Error ignored) {
             // a listener throws on the error status as well; the service keeps trying anyway
         }

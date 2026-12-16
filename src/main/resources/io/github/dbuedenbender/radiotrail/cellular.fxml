@@ -8,6 +8,7 @@
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -42,22 +43,26 @@
                     <content>
                         <VBox styleClass="tab-content">
                             <children>
-                                <HBox spacing="16.0">
+                                <GridPane hgap="16.0" minHeight="-Infinity">
+                                    <columnConstraints>
+                                        <ColumnConstraints percentWidth="50.0" />
+                                        <ColumnConstraints percentWidth="50.0" />
+                                    </columnConstraints>
                                     <children>
-                                        <VBox styleClass="card" spacing="10.0" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity">
+                                        <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="0">
                                             <children>
                                                 <Label text="%cell.card.modem" styleClass="card-title" />
                                                 <GridPane fx:id="modemGrid" hgap="24.0" vgap="6.0" />
                                             </children>
                                         </VBox>
-                                        <VBox styleClass="card" spacing="10.0" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity">
+                                        <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="1">
                                             <children>
                                                 <Label text="%cell.card.network" styleClass="card-title" />
                                                 <GridPane fx:id="networkGrid" hgap="24.0" vgap="6.0" />
                                             </children>
                                         </VBox>
                                     </children>
-                                </HBox>
+                                </GridPane>
                                 <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" />
                                 <TableView fx:id="cellTable" VBox.vgrow="ALWAYS" />
                             </children>

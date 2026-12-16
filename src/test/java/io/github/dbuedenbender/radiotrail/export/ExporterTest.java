@@ -90,8 +90,8 @@ class ExporterTest {
             assertEquals(columns, line.split(Pattern.quote(SEP), -1).length, line);
         }
         assertTrue(lines.get(1).startsWith("2026-10-28T08:00:00Z" + SEP));
-        assertTrue(lines.get(1).endsWith(SEP + "12" + SEP + "-55"), lines.get(1));
-        assertTrue(lines.get(2).endsWith(SEP + SEP), "unknown Wi-Fi values stay empty");
+        assertTrue(lines.get(1).endsWith(SEP + "12" + SEP + "-55" + SEP + SEP), lines.get(1));
+        assertTrue(lines.get(2).endsWith(SEP + SEP + SEP + SEP), "unknown Wi-Fi values stay empty");
     }
 
     @Test
@@ -117,13 +117,14 @@ class ExporterTest {
     @Test
     void accessPointCsvQuotesSeparators() throws Exception {
         AccessPoint ap = new AccessPoint("Cafe" + SEP + "Gast", "AA:BB:CC:DD:EE:FF", -48, 90, 5180, 36, "5 GHz", 80,
-                Text.literal("Wi-Fi 6 (ax)"), Text.literal("WPA3-Personal"), 4, 20, "DE", "k/v", true, true, false, 102, 5);
+                Text.literal("Wi-Fi 6 (ax)"), Text.literal("WPA3-Personal"), 4, 20, "DE", "k/v", true, true, false, 102, 5,
+                "AVM GmbH", "=AP-1");
         Path file = dir.resolve("ap.csv");
         WifiExport.writeAccessPointsCsv(file, List.of(ap));
 
         List<String> lines = Files.readString(file, StandardCharsets.UTF_8).substring(1).lines().toList();
         assertEquals(2, lines.size());
         assertTrue(lines.get(1).startsWith("\"Cafe" + SEP + "Gast\"" + SEP + "AA:BB:CC:DD:EE:FF" + SEP + "-48"), lines.get(1));
-        assertTrue(lines.get(1).endsWith(SEP + "5" + SEP + I18n.t("common.yes")), lines.get(1));
+        assertTrue(lines.get(1).endsWith(SEP + "5" + SEP + I18n.t("common.yes") + SEP + "AVM GmbH" + SEP + "'=AP-1"), lines.get(1));
     }
 }

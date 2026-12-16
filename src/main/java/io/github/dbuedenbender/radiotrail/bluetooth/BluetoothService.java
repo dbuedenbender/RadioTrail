@@ -80,11 +80,11 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
 
     /** From now on records every advertisement of this device (0 = none). */
     public void track(long address) {
-        if (address != trackedAddress) {
-            synchronized (trackSamples) {
+        synchronized (trackSamples) {
+            if (address != trackedAddress) {
                 trackSamples.clear();
+                trackedAddress = address;
             }
-            trackedAddress = address;
         }
     }
 
@@ -127,6 +127,9 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
         Instant now = Instant.now();
         Instant oldest = now.minus(TRACK_WINDOW);
         synchronized (trackSamples) {
+            if (address != trackedAddress) {
+                return; // another device was selected in the meantime
+            }
             trackSamples.addLast(new RssiSample(now, rssi));
             while (!trackSamples.isEmpty()
                     && (trackSamples.size() > MAX_TRACK_SAMPLES || trackSamples.peekFirst().time().isBefore(oldest))) {

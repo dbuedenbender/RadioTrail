@@ -14,6 +14,8 @@ import io.github.dbuedenbender.radiotrail.i18n.Text;
  * @param ftm                      Fine Timing Measurement responder (Wi-Fi RTT, distance measurement)
  * @param locallyAdministered      locally administered MAC (virtual AP)
  * @param estimatedDistanceMeters  rough estimate from the RSSI; null without a known frequency
+ * @param vendor                   manufacturer from the MAC address; an assumption if locallyAdministered
+ * @param deviceName               name or model the access point broadcasts
  */
 public record AccessPoint(
         String ssid,
@@ -34,7 +36,9 @@ public record AccessPoint(
         boolean connected,
         boolean locallyAdministered,
         int beaconIntervalMs,
-        Integer estimatedDistanceMeters) {
+        Integer estimatedDistanceMeters,
+        String vendor,
+        String deviceName) {
 
     /** Network name for display; hidden networks don't send one. */
     public Text name() {

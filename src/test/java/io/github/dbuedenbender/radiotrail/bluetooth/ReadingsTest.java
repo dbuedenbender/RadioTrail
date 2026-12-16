@@ -126,6 +126,24 @@ class ReadingsTest {
         assertEquals("50.55 %", r.get("Humidity"));
     }
 
+    /** Values after objects that are not displayed themselves must not be lost. */
+    @Test
+    void bthomeContinuesAfterObjectsOfAllSizes() {
+        Map<String, String> r = en(Readings.of(serviceData(Readings.SERVICE_BTHOME, 0x40,
+                0x0A, 0x13, 0x8A, 0x14, 0x21, 0x01, 0x3E, 1, 2, 3, 4, 0x3F, 0x02, 0x0C,
+                0x53, 0x02, 'h', 'i', 0x5C, 0x9C, 0xFF, 0xFF, 0xFF, 0x57, 0xEA)));
+        assertEquals("1346.067 kWh", r.get("Energy"));
+        assertEquals("yes", r.get("Motion detected"));
+        assertEquals("-1.00 W", r.get("Power"));
+        assertEquals("-22 °C", r.get("Temperature"));
+    }
+
+    @Test
+    void bthomeTruncatedTextIsIgnored() {
+        assertEquals(1, Readings.of(serviceData(Readings.SERVICE_BTHOME, 0x40, 0x53)).size());
+        assertEquals(1, Readings.of(serviceData(Readings.SERVICE_BTHOME, 0x40, 0x53, 0x05, 'h')).size());
+    }
+
     @Test
     void bthomeStopsAtUnknownObject() {
         Map<String, String> r = en(Readings.of(serviceData(Readings.SERVICE_BTHOME, 0x40, 0x01, 0x50, 0xEE, 0x01, 0x02, 0x03)));

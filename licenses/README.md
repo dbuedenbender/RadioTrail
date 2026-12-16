@@ -10,6 +10,7 @@ kept here.
 | [`javafx/`](javafx/) | JavaFX 27.0.1.1 – GPL v2 with Classpath Exception, including the notices of bundled components (WebKit, ICU, libxml2, libxslt, GStreamer, GLib, libffi, DirectShow, Mesa 3D, libjpeg, PipeWire) |
 | [`jna/`](jna/) | JNA 5.19.1 – Apache 2.0 OR LGPL 2.1, plus the `NOTICE` for bundled libffi |
 | [`leaflet/`](leaflet/) | Leaflet 1.9.4 – BSD 2-Clause; `world.js` – ISC; Natural Earth data – public domain |
+| [`oui-data/`](oui-data/) | oui-data 2.1.79 (MAC address manufacturers) – BSD 2-Clause |
 | [`openjdk/README.md`](openjdk/README.md) | Complete OpenJDK/Temurin notices (also copied into `licenses/openjdk/` at build time) |
 | [`windows-runtime/README.md`](windows-runtime/README.md) | Microsoft Visual C++/UCRT/API-set files shipped with the runtime |
 | [`SOURCE-OFFER.md`](SOURCE-OFFER.md) | Written offer for the source code of the GPL/LGPL-licensed runtime components |

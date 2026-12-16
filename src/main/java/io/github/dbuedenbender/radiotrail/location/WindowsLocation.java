@@ -54,9 +54,12 @@ public final class WindowsLocation implements LocationProvider {
 
     @Override
     public void close() {
-        if (keepAlive != null) {
-            keepAlive.close();
+        try {
+            if (keepAlive != null) {
+                keepAlive.close();
+            }
+        } finally {
+            primary.close();
         }
-        primary.close();
     }
 }

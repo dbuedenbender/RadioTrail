@@ -84,7 +84,9 @@ public final class TrackExport {
                 Csv.num(f.headingDegrees(), 1),
                 Csv.num(s.distanceMeters(), 1),
                 s.wifiAccessPoints() < 0 ? "" : Integer.toString(s.wifiAccessPoints()),
-                Csv.num(s.wifiRssi(), 0)};
+                Csv.num(s.wifiRssi(), 0),
+                Csv.num(f.gdop(), 2),
+                Csv.num(f.tdop(), 2)};
         });
     }
 

@@ -98,7 +98,14 @@ public final class BluetoothScanner implements BleSource {
         this.listener = listener;
         Diagnostics.log("BLE: activating advertisement watcher");
         uninitialize = WinRt.initialize();
-        watcher = WinRt.activate(CLASS_WATCHER, IID_IWatcher);
+        try {
+            watcher = WinRt.activate(CLASS_WATCHER, IID_IWatcher);
+        } catch (RuntimeException | LinkageError e) {
+            if (uninitialize) {
+                WinRt.uninitialize();
+            }
+            throw e;
+        }
         Diagnostics.log("BLE: advertisement watcher activated");
 
         int ps = Native.POINTER_SIZE;
@@ -138,6 +145,10 @@ public final class BluetoothScanner implements BleSource {
         LongByReference token = new LongByReference();
         int hr = watcher.call(WATCHER_ADD_RECEIVED, handlerObject, token).intValue();
         if (hr < 0) {
+            watcher.Release();
+            if (uninitialize) {
+                WinRt.uninitialize();
+            }
             throw new IllegalStateException(String.format("add_Received (0x%08X)", hr));
         }
         receivedToken = token.getValue();

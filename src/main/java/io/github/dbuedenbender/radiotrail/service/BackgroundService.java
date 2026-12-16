@@ -28,6 +28,8 @@ public abstract class BackgroundService<S, H> {
     private final Deque<H> history = new ArrayDeque<>();
     private volatile S latest;
     private volatile boolean wakeRequested;
+    /** The same failure is logged once, not on every retry; null after a result. */
+    private volatile String loggedFailure;
     private Thread worker;
 
     protected BackgroundService(String threadName, int maxHistory) {
@@ -126,14 +128,19 @@ public abstract class BackgroundService<S, H> {
     }
 
     private void reportFailure(Throwable e) {
-        Diagnostics.error("Service " + threadName + " failed", e);
+        String description = describe(e);
+        if (!description.equals(loggedFailure)) {
+            Diagnostics.error("Service " + threadName + " failed", e);
+        }
         try {
-            S failed = failure(describe(e));
+            S failed = failure(description);
             if (failed != null) {
                 publish(failed);
             }
         } catch (RuntimeException | Error ignored) {
             // a listener throws on the failure result as well; the service keeps trying anyway
+        } finally {
+            loggedFailure = description;
         }
     }
 
@@ -146,6 +153,7 @@ public abstract class BackgroundService<S, H> {
     /** Provides a result and notifies the listeners. */
     protected final void publish(S result) {
         latest = result;
+        loggedFailure = null;
         published(result);
         for (Consumer<S> listener : listeners) {
             listener.accept(result);

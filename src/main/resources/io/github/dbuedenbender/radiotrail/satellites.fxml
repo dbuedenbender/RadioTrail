@@ -33,7 +33,7 @@
                 </Button>
             </children>
         </HBox>
-        <Label fx:id="hintLabel" styleClass="hint" wrapText="true" />
+        <Label fx:id="hintLabel" styleClass="hint" wrapText="true" minHeight="-Infinity" />
         <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
             <tabs>
                 <Tab text="%gnss.tab.sky">

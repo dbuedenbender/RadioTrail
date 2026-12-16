@@ -68,6 +68,10 @@ public final class SessionStore {
         Path file = Files.createTempFile("radiotrail-session-", ".bin");
         try (OutputStream out = Files.newOutputStream(file); ObjectOutputStream oos = new ObjectOutputStream(out)) {
             oos.writeObject(session);
+        } catch (IOException | RuntimeException e) {
+            // contains positions, so do not leave a partial backup behind
+            Files.deleteIfExists(file);
+            throw e;
         }
         return file;
     }

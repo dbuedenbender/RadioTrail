@@ -109,6 +109,7 @@ public class SatelliteController implements ViewLifecycle {
         ntpPort.setDisable(ntp.running());
         skyHolder.getChildren().setAll(skyPlot);
         barsScroll.setContent(snrBars);
+        showBars(List.of());
         elevateButton.setVisible(!gnss.service().isElevated());
         elevateButton.setManaged(!gnss.service().isElevated());
         TableColumn<Satellite, Double> snrColumn = Tables.styled("col.gnss.snr", Satellite::snr, 105,
@@ -343,6 +344,9 @@ public class SatelliteController implements ViewLifecycle {
      */
     @FXML
     private void elevate() {
+        if (elevating) {
+            return;
+        }
         Path session;
         String sha256;
         try {
@@ -350,9 +354,6 @@ public class SatelliteController implements ViewLifecycle {
             sha256 = SessionStore.sha256(session);
         } catch (IOException e) {
             statusLabel.setText(I18n.t("gnss.elevate.saveFailed", String.valueOf(e.getMessage())));
-            return;
-        }
-        if (elevating) {
             return;
         }
         elevating = true;

@@ -6,9 +6,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Wi-Fi: manufacturer of each access point from a built-in list, plus its name or model if it broadcasts one.
+- GDOP and TDOP, if Windows and the GNSS receiver report them.
+- BTHome sensors: energy, power, current, UV index, door, opening and motion.
+
 ### Changed
 
 - Renamed the project to RadioTrail.
+- CSV exports of access points and samples have two more columns at the end.
+
+### Fixed
+
+- Restarting as administrator lost the recorded samples and sightings and left their backup in the temp folder.
+- Bluetooth and cellular sightings were stored at the last known place after the position was lost.
+- BTHome values after an unknown object type were dropped.
+- Layout of the cellular page, the satellite hint and the satellite legend.
+- The log file could grow without limit; positioning, satellite and map server errors were missing from it.
 
 ## [0.1.0] - 2026-12-11
 

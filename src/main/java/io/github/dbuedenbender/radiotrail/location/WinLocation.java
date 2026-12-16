@@ -99,8 +99,13 @@ public final class WinLocation implements LocationProvider {
     public WinLocation() {
         COMUtils.checkRC(Ole32.INSTANCE.CoInitializeEx(null, Ole32.COINIT_MULTITHREADED));
         PointerByReference pp = new PointerByReference();
-        COMUtils.checkRC(Ole32.INSTANCE.CoCreateInstance(
-                CLSID_Location, null, WTypes.CLSCTX_INPROC_SERVER, IID_ILocation, pp));
+        try {
+            COMUtils.checkRC(Ole32.INSTANCE.CoCreateInstance(
+                    CLSID_Location, null, WTypes.CLSCTX_INPROC_SERVER, IID_ILocation, pp));
+        } catch (RuntimeException | LinkageError e) {
+            Ole32.INSTANCE.CoUninitialize();
+            throw e;
+        }
         location = new ComPtr(pp.getValue());
 
         location.call(LOC_SET_DESIRED_ACCURACY, new REFIID(IID_ILatLongReport), LOCATION_DESIRED_ACCURACY_HIGH);

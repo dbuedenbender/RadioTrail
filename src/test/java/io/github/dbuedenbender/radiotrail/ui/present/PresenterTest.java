@@ -132,7 +132,7 @@ class PresenterTest {
 
     private static AccessPoint ap(String band, int channel, int rssi) {
         return new AccessPoint("net", "AA:BB:CC:DD:EE:FF", rssi, 50, 0, channel, band, 20, Text.literal("ax"),
-                Text.literal("WPA2"), null, null, null, null, false, false, false, 100, 10);
+                Text.literal("WPA2"), null, null, null, null, false, false, false, 100, 10, null, null);
     }
 
     @Test

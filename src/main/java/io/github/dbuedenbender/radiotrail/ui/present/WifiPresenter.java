@@ -7,7 +7,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Display values for the Wi-Fi page: summary and channel occupancy. */
 public final class WifiPresenter {
@@ -31,6 +34,11 @@ public final class WifiPresenter {
         return I18n.t("wifi.summary", Integer.toString(aps.size()), Long.toString(networks), Long.toString(band24),
                 Long.toString(band5), Long.toString(band6), Integer.toString(strongest.rssi()), I18n.t(strongest.name()))
                 + (ftm > 0 ? I18n.t("wifi.summary.ftm", Long.toString(ftm)) : "");
+    }
+
+    /** Manufacturer and broadcast name, as far as known. */
+    public static String device(AccessPoint ap) {
+        return Stream.of(ap.vendor(), ap.deviceName()).filter(Objects::nonNull).collect(Collectors.joining("  ·  "));
     }
 
     /** 2.4 GHz: channels 1-13 always, others (e.g. 14) when needed; value = {strong, weak}. */

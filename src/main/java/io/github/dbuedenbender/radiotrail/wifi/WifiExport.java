@@ -21,6 +21,7 @@ public final class WifiExport {
             Csv.opt(ap.utilizationPercent()), Csv.opt(ap.roaming()), Csv.yesNo(ap.ftm()), Csv.text(ap.country()),
             Integer.toString(ap.beaconIntervalMs()),
             I18n.t(ap.locallyAdministered() ? "wifi.mac.local" : "wifi.mac.global"),
-            Csv.opt(ap.estimatedDistanceMeters()), ap.connected() ? I18n.t("common.yes") : ""});
+            Csv.opt(ap.estimatedDistanceMeters()), ap.connected() ? I18n.t("common.yes") : "",
+            Csv.text(ap.vendor()), Csv.text(ap.deviceName())});
     }
 }

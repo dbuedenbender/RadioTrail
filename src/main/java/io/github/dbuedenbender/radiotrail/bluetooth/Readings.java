@@ -181,6 +181,9 @@ final class Readings {
         while (p < d.length) {
             int id = d[p] & 0xFF;
             int size = bthomeSize(id);
+            if ((id == 0x53 || id == 0x54) && p + 1 < d.length) {
+                size = 1 + (d[p + 1] & 0xFF); // text and raw: length byte, then the content
+            }
             if (size < 0 || p + 1 + size > d.length) {
                 break; // unknown object: length unknown, rest cannot be parsed
             }
@@ -191,10 +194,12 @@ final class Readings {
 
     private static int bthomeSize(int id) {
         return switch (id) {
-            case 0x00, 0x01, 0x09, 0x0F, 0x10, 0x15, 0x2D, 0x2E, 0x2F, 0x3A -> 1;
-            case 0x02, 0x03, 0x08, 0x0C, 0x0D, 0x0E, 0x12, 0x13, 0x14, 0x45 -> 2;
-            case 0x04, 0x05 -> 3;
-            default -> -1;
+            case 0x00, 0x01, 0x09, 0x2E, 0x2F, 0x3A, 0x46, 0x57, 0x58, 0x59, 0x60, 0x64, 0x65, 0x67 -> 1;
+            case 0x02, 0x03, 0x06, 0x07, 0x08, 0x0C, 0x0D, 0x0E, 0x12, 0x13, 0x14, 0x3C, 0x3D, 0x3F, 0x40, 0x41, 0x43,
+                    0x44, 0x45, 0x47, 0x48, 0x49, 0x4A, 0x51, 0x52, 0x56, 0x5A, 0x5D, 0x5E, 0x5F, 0x61, 0x66, 0xF0 -> 2;
+            case 0x04, 0x05, 0x0A, 0x0B, 0x42, 0x4B, 0xF2 -> 3;
+            case 0x3E, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x55, 0x5B, 0x5C, 0x62, 0x63, 0xF1 -> 4;
+            default -> id >= 0x0F && id <= 0x2D ? 1 : -1; // binary sensors (0x12 to 0x14 see above)
         };
     }
 
@@ -216,6 +221,19 @@ final class Readings {
             case 0x14 -> put("ble.read.moisture", String.format("%.2f %%", u16le(d, p) / 100.0));
             case 0x2F -> put("ble.read.moisture", (d[p] & 0xFF) + " %");
             case 0x2D -> put("ble.read.window", Text.of(d[p] != 0 ? "ble.read.open" : "ble.read.closed"));
+            case 0x57 -> put("ble.read.temperature", d[p] + " °C");
+            case 0x58 -> put("ble.read.temperature", String.format("%.1f °C", d[p] * 0.35));
+            case 0x4A -> put("ble.read.voltage", String.format("%.1f V", u16le(d, p) / 10.0));
+            case 0x0A -> put("ble.read.energy", String.format("%.3f kWh", u24le(d, p) / 1000.0));
+            case 0x4D -> put("ble.read.energy", String.format("%.3f kWh", u32le(d, p) / 1000.0));
+            case 0x0B -> put("ble.read.power", String.format("%.2f W", u24le(d, p) / 100.0));
+            case 0x5C -> put("ble.read.power", String.format("%.2f W", (int) u32le(d, p) / 100.0));
+            case 0x43 -> put("ble.read.current", String.format("%.3f A", u16le(d, p) / 1000.0));
+            case 0x5D -> put("ble.read.current", String.format("%.3f A", (short) u16le(d, p) / 1000.0));
+            case 0x46 -> put("ble.read.uvIndex", String.format("%.1f", (d[p] & 0xFF) / 10.0));
+            case 0x1A -> put("ble.read.door", Text.of(d[p] != 0 ? "ble.read.open" : "ble.read.closed"));
+            case 0x11 -> put("ble.read.opening", Text.of(d[p] != 0 ? "ble.read.open" : "ble.read.closed"));
+            case 0x21 -> put("ble.read.motion", Text.of(d[p] != 0 ? "common.yes" : "common.no"));
             case 0x15 -> put("ble.read.batteryLow", Text.of(d[p] != 0 ? "common.yes" : "common.no"));
             default -> {
             }
@@ -271,6 +289,10 @@ final class Readings {
 
     private static int u16le(byte[] b, int p) {
         return (b[p] & 0xFF) | (b[p + 1] & 0xFF) << 8;
+    }
+
+    private static long u32le(byte[] b, int p) {
+        return u16le(b, p) | (long) u16le(b, p + 2) << 16;
     }
 
     private static int u24le(byte[] b, int p) {
