@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.time.Instant;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Small SNTP server (RFC 5905, UDP): answers time requests from the network using the {@link GnssClock}.
@@ -24,7 +25,8 @@ public final class SntpServer implements AutoCloseable {
 
     private final GnssClock clock;
     private DatagramSocket socket;
-    private volatile long requests;
+    /** Atomic because the status is read from the UI thread while the server thread counts. */
+    private final AtomicLong requests = new AtomicLong();
     private volatile String lastClient;
 
     public SntpServer(GnssClock clock) {
@@ -43,7 +45,7 @@ public final class SntpServer implements AutoCloseable {
         }
         DatagramSocket s = new DatagramSocket(port);
         socket = s;
-        requests = 0;
+        requests.set(0);
         lastClient = null;
         Thread worker = new Thread(() -> serve(s), "sntp-server");
         worker.setDaemon(true);
@@ -58,7 +60,7 @@ public final class SntpServer implements AutoCloseable {
     }
 
     public synchronized Status status() {
-        return new Status(socket != null, socket == null ? 0 : socket.getLocalPort(), requests, lastClient);
+        return new Status(socket != null, socket == null ? 0 : socket.getLocalPort(), requests.get(), lastClient);
     }
 
     private void serve(DatagramSocket s) {
@@ -75,7 +77,7 @@ public final class SntpServer implements AutoCloseable {
                 }
                 // Count before sending so a client that has the reply also sees the updated status.
                 lastClient = request.getAddress().getHostAddress();
-                requests++;
+                requests.incrementAndGet();
                 s.send(new DatagramPacket(reply, reply.length, request.getSocketAddress()));
             } catch (IOException e) {
                 // closed: the loop ends; otherwise only this one packet was affected

@@ -128,9 +128,113 @@
                 <configuration>
                     <!-- Run tests on the class path; avoids module path conflicts with JavaFX/JNA -->
                     <useModulePath>false</useModulePath>
-                    <!-- Tests run in the unnamed module, so JNA's native calls need this (JDK 24+) -->
-                    <argLine>--enable-native-access=ALL-UNNAMED</argLine>
+                    <!-- Tests run in the unnamed module, so JNA's native calls need this (JDK 24+).
+                         @{argLine} carries the JaCoCo agent that prepare-agent adds. -->
+                    <argLine>@{argLine} --enable-native-access=ALL-UNNAMED</argLine>
                 </configuration>
+            </plugin>
+            <plugin>
+                <!-- Coverage report and gate: mvn verify writes target/site/jacoco/index.html -->
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+                <configuration>
+                    <rules>
+                        <!-- Overall floor: UI and native bindings need manual tests -->
+                        <rule>
+                            <element>BUNDLE</element>
+                            <limits>
+                                <limit>
+                                    <counter>LINE</counter>
+                                    <value>COVEREDRATIO</value>
+                                    <minimum>0.34</minimum>
+                                </limit>
+                            </limits>
+                        </rule>
+                        <!-- Logic packages with unit tests must stay well covered -->
+                        <rule>
+                            <element>PACKAGE</element>
+                            <includes>
+                                <include>io.github.dbuedenbender.radiotrail.export</include>
+                                <include>io.github.dbuedenbender.radiotrail.time</include>
+                                <include>io.github.dbuedenbender.radiotrail.track</include>
+                                <include>io.github.dbuedenbender.radiotrail.i18n</include>
+                                <include>io.github.dbuedenbender.radiotrail.ui.present</include>
+                                <include>io.github.dbuedenbender.radiotrail.map</include>
+                                <include>io.github.dbuedenbender.radiotrail.service</include>
+                            </includes>
+                            <limits>
+                                <limit>
+                                    <counter>LINE</counter>
+                                    <value>COVEREDRATIO</value>
+                                    <minimum>0.65</minimum>
+                                </limit>
+                            </limits>
+                        </rule>
+                    </rules>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Static analysis: only high-priority findings fail the build for now -->
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.10.5.0</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>High</threshold>
+                    <failOnError>true</failOnError>
+                    <excludeFilterFile>${project.basedir}/config/spotbugs-exclude.xml</excludeFilterFile>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>spotbugs-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- Software bill of materials for releases: target/bom.json -->
+                <groupId>org.cyclonedx</groupId>
+                <artifactId>cyclonedx-maven-plugin</artifactId>
+                <version>2.9.3</version>
+                <executions>
+                    <execution>
+                        <id>sbom</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>makeBom</goal>
+                        </goals>
+                        <configuration>
+                            <outputFormat>json</outputFormat>
+                            <outputName>bom</outputName>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
             <!-- Core lifecycle plugins pinned so Maven wrapper updates do not change them silently -->
             <plugin>
@@ -142,6 +246,10 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>
                 <version>3.5.0</version>
+                <configuration>
+                    <!-- version.properties is filtered; keep it UTF-8 like the i18n bundles -->
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

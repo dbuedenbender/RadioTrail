@@ -101,9 +101,10 @@ The workflow:
 1. checks the tag against `pom.xml`,
 2. builds and signs the EXE installer and the portable ZIP,
 3. builds and signs the MSI,
-4. stages the artifacts and writes `SHA256SUMS.txt`,
-5. verifies every signature and checksum with `build/verify-release.ps1`,
-6. creates a **draft** GitHub release.
+4. stages the artifacts, including the CycloneDX SBOM, and writes `SHA256SUMS.txt`,
+5. attests build provenance for the EXE, MSI and portable ZIP,
+6. verifies every signature and checksum with `build/verify-release.ps1`,
+7. creates a **draft** GitHub release.
 
 ## 5a. Unsigned pre-release
 

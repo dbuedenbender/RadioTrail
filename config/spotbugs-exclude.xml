@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!--
+        JavaFX creates exactly one App instance. The static stage is the
+        application-wide anchor used by setRoot() and reloadUi(), so writing it
+        from start() is intentional.
+    -->
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.App"/>
+        <Method name="start"/>
+        <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
+    </Match>
+</FindBugsFilter>

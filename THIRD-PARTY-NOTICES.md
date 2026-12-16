@@ -48,6 +48,9 @@ These components are not part of the distributed application:
 | Component | Version | License |
 |---|---|---|
 | JUnit Jupiter | 6.1.3 | Eclipse Public License 2.0 |
+| JaCoCo (coverage) | 0.8.16 | Eclipse Public License 2.0 |
+| SpotBugs (static analysis) | 4.10.5 | GNU Lesser General Public License 2.1 |
+| CycloneDX Maven plugin (SBOM) | 2.9.3 | Apache License 2.0 |
 | Maven Wrapper | 3.3.4 (Maven 3.9.16) | Apache License 2.0 |
 | WiX Toolset (installer builds) | 3.14 | Microsoft Reciprocal License (MS-RL) |
 

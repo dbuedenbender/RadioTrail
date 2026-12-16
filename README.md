@@ -140,6 +140,8 @@ In Git Bash the wrapper is `./mvnw` instead of `mvnw.cmd`.
 - `clean install` writes the portable app to `target\dist\RadioTrail\` and the ZIP to `target\dist\RadioTrail-<version>-windows-x64.zip`.
 - `clean install -Pinstaller` additionally writes the installer to `target\installer\`. The `installer` profile is optional: without it the build never needs WiX.
 
+`verify` is the CI gate: it runs the tests, the JaCoCo coverage checks and SpotBugs. Reports end up in `target\site\jacoco\index.html` and `target\spotbugsXml.xml`; the CycloneDX SBOM is `target\bom.json`. CI also runs CodeQL, and the release workflow publishes the SBOM and a build provenance attestation next to the installers.
+
 IntelliJ IDEA, NetBeans and VS Code open the project directly as a Maven project. Run `mvnw.cmd javafx:run` (or the Maven `javafx:run` goal) to start it from source; the installer profiles are the commands listed above.
 
 ## Code signing

@@ -16,6 +16,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Renamed the project to RadioTrail.
 - CSV exports of access points and samples have two more columns at the end.
+- Build: `mvnw verify` enforces JaCoCo coverage and SpotBugs; CI runs CodeQL, GitHub Actions are pinned to commit SHAs, and releases include a CycloneDX SBOM and a build provenance attestation.
 
 ### Fixed
 
@@ -24,6 +25,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - BTHome values after an unknown object type were dropped.
 - Layout of the cellular page, the satellite hint and the satellite legend.
 - The log file could grow without limit; positioning, satellite and map server errors were missing from it.
+- The SNTP request counter is atomic, so the status cannot lose a request.
 
 ## [0.1.0] - 2026-12-11
 

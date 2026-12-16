@@ -18,12 +18,12 @@ jobs:
       RELEASE_TAG: ${{ inputs.tag }}
     steps:
       - name: Check out the default branch
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -60,12 +60,14 @@ jobs:
       - name: Build EXE installer and portable ZIP (unsigned, with tests)
         run: .\mvnw.cmd -B clean install -Pinstaller
 
-      - name: Stage EXE and ZIP
+      - name: Stage EXE, ZIP and SBOM
         shell: pwsh
         run: |
+          $version = [string]([xml](Get-Content pom.xml)).project.version
           New-Item -ItemType Directory -Force staging | Out-Null
           Copy-Item target\installer\*.exe staging\
           Copy-Item target\dist\*.zip staging\
+          Copy-Item target\bom.json "staging\RadioTrail-$version-sbom.cdx.json"
 
       - name: Build MSI (unsigned)
         run: .\mvnw.cmd -B -DskipTests clean install -Pmsi
