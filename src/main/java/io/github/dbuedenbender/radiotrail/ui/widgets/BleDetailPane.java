@@ -207,7 +207,8 @@ public final class BleDetailPane extends HBox {
         liveTrend.setText(state.trend() == LiveSignal.Trend.UNKNOWN ? ""
                 : I18n.t(kind == null ? "ble.live.same" : "ble.live." + kind, String.format("%+.0f", state.diffDb())));
         Styles.exclusive(liveTrend, kind, "warmer", "colder");
-        liveInfo.setText(I18n.t("ble.live.info", String.format("%.1f", state.distance()), Long.toString(state.perSecond())));
+        liveInfo.setText(I18n.t("ble.live.info", String.format("%.1f", state.distance()),
+                String.format("%.1f", state.perSecond())));
     }
 
     private static void row(GridPane grid, String name, String value) {

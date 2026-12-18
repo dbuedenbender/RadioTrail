@@ -60,6 +60,18 @@ class PresenterTest {
     }
 
     @Test
+    void liveSignalShowsFractionalPacketRate() {
+        List<RssiSample> slow = new ArrayList<>(List.of(
+                new RssiSample(NOW.minusSeconds(11), -70),
+                new RssiSample(NOW.minusSeconds(10), -70)));
+        slow.addAll(samples(1, 0, -70));
+
+        assertEquals(0.5, LiveSignal.evaluate(slow, NOW, -75, 5).perSecond(), 1e-9);
+        assertEquals(1.3, LiveSignal.evaluate(samples(3, 0, -70), NOW, -75, 5).perSecond(), 1e-9);
+        assertEquals(0.0, LiveSignal.evaluate(List.of(), NOW, -75, 5).perSecond(), 1e-9);
+    }
+
+    @Test
     void liveDistanceUsesTheTableCalibration() {
         assertEquals(5, LiveSignal.distance(-75, -75, 5), 1e-9);
         assertEquals(50, LiveSignal.distance(-100, -75, 5), 1e-6);

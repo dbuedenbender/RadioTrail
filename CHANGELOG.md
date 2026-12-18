@@ -20,6 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Bluetooth live signal shows fractional packet rates instead of rounding active slow devices down to zero.
 - Restarting as administrator lost the recorded samples and sightings and left their backup in the temp folder.
 - Bluetooth and cellular sightings were stored at the last known place after the position was lost.
 - BTHome values after an unknown object type were dropped.
