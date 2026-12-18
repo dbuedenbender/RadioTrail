@@ -2,11 +2,15 @@ package io.github.dbuedenbender.radiotrail.ui.present;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothService.RssiSample;
 import io.github.dbuedenbender.radiotrail.cellular.Cell;
+import io.github.dbuedenbender.radiotrail.gnss.FixDetails;
+import io.github.dbuedenbender.radiotrail.gnss.GnssSnapshot;
+import io.github.dbuedenbender.radiotrail.gnss.GnssSnapshot.State;
 import io.github.dbuedenbender.radiotrail.gnss.Satellite;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.wifi.AccessPoint;
@@ -209,6 +213,45 @@ class PresenterTest {
         assertEquals("S28", SatellitePresenter.shortName(new Satellite(528, Satellite.SBAS, false, 0, 101, 0)));
         assertEquals("S23", SatellitePresenter.shortName(new Satellite(123, Satellite.SBAS, false, 0, 101, 0)));
         assertEquals("gnss.status.noSignal", SatellitePresenter.statusKey(SatellitePresenter.Status.NO_SIGNAL));
+    }
+
+    private static GnssSnapshot gnss(State state, List<Satellite> satellites) {
+        return new GnssSnapshot(NOW, state, null, satellites, false, Double.NaN, Double.NaN, Double.NaN,
+                Double.NaN, Double.NaN, Double.NaN, FixDetails.NONE, Text.literal("message"));
+    }
+
+    @Test
+    void onlyRunningSnapshotsHaveLiveSatelliteData() {
+        assertTrue(SatellitePresenter.hasLiveData(gnss(State.RUNNING, List.of())));
+        assertTrue(SatellitePresenter.hasLiveData(gnss(State.RUNNING,
+                List.of(new Satellite(5, Satellite.GPS, true, 40, 100, 40)))));
+        for (State state : List.of(State.WAITING, State.NOT_ELEVATED, State.NO_DEVICE, State.ACCESS_DENIED,
+                State.SESSION_REJECTED, State.ERROR)) {
+            assertFalse(SatellitePresenter.hasLiveData(gnss(state,
+                    List.of(new Satellite(5, Satellite.GPS, true, 40, 100, 40)))), state + " must clear the views");
+        }
+        assertFalse(SatellitePresenter.hasLiveData(null));
+    }
+
+    @Test
+    void gnssStatesMapToStatusAndHintKeys() {
+        assertEquals("gnss.state.running", SatellitePresenter.stateKey(State.RUNNING));
+        assertEquals("gnss.state.waiting", SatellitePresenter.stateKey(State.WAITING));
+        assertEquals("gnss.state.notElevated", SatellitePresenter.stateKey(State.NOT_ELEVATED));
+        assertEquals("gnss.state.noDevice", SatellitePresenter.stateKey(State.NO_DEVICE));
+        assertEquals("gnss.state.accessDenied", SatellitePresenter.stateKey(State.ACCESS_DENIED));
+        assertEquals("gnss.state.rejected", SatellitePresenter.stateKey(State.SESSION_REJECTED));
+        assertEquals("gnss.state.error", SatellitePresenter.stateKey(State.ERROR));
+
+        List<Satellite> one = List.of(new Satellite(5, Satellite.GPS, true, 40, 100, 40));
+        assertEquals("gnss.hint.notElevated", SatellitePresenter.hintKey(gnss(State.NOT_ELEVATED, one)));
+        assertEquals("gnss.hint.rejected", SatellitePresenter.hintKey(gnss(State.SESSION_REJECTED, one)));
+        assertEquals("gnss.hint.waiting", SatellitePresenter.hintKey(gnss(State.WAITING, one)));
+        assertEquals("gnss.hint.noSatellites", SatellitePresenter.hintKey(gnss(State.RUNNING, List.of())));
+        assertNull(SatellitePresenter.hintKey(gnss(State.RUNNING, one)));
+        assertNull(SatellitePresenter.hintKey(gnss(State.ERROR, one)));
+        assertNull(SatellitePresenter.hintKey(gnss(State.NO_DEVICE, one)));
+        assertNull(SatellitePresenter.hintKey(null));
     }
 
     @Test

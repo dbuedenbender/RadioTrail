@@ -32,7 +32,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The SNTP request counter is atomic, so the status cannot lose a request.
 - Export could replace an existing file without asking when RadioTrail added the file extension itself.
 - Satellites page: a received satellite without a known position was drawn on the horizon in the north; long values in the reception card were cut off; an empty hint left a gap above the tabs.
-- Satellites page: after an error or while waiting for data the last satellites stayed on screen as if they were current.
+- Satellites page: after an error or while waiting for data all live views (table, sky plot including the obstruction mask, summary, system table and bars) are cleared and the state mapping is covered by presenter tests.
 - Satellite trend: compares the last two minutes, so a satellite past its highest point shows as setting.
 - Unsigned pre-release workflow: an existing tag is now built from the tag, not from the current branch.
 - Cellular: placeholder values from the modem (positive signal levels, all-ones cell IDs and area codes, maximum timing advance) are shown as unknown instead of as measurements and a distance of millions of kilometres.

@@ -247,33 +247,24 @@ public class SatelliteController implements ViewLifecycle {
 
     private void show(GnssSnapshot s) {
         if (s == null) {
-            statusLabel.setText(I18n.t(gnss.service().isElevated() ? "gnss.state.starting" : "gnss.state.notElevated"));
-            hintLabel.setText(gnss.service().isElevated() ? "" : I18n.t("gnss.hint.notElevated"));
+            boolean elevated = gnss.service().isElevated();
+            statusLabel.setText(I18n.t(elevated ? "gnss.state.starting" : "gnss.state.notElevated"));
+            String hint = elevated ? null : "gnss.hint.notElevated";
+            hintLabel.setText(hint == null ? "" : I18n.t(hint));
+            clearLiveViews();
             return;
         }
         statusLabel.setText(switch (s.state()) {
-            case RUNNING -> I18n.t("gnss.state.running", Ui.dateTime(s.time(), "fmt.dateTime"), s.sessionType());
-            case WAITING -> I18n.t("gnss.state.waiting");
-            case NOT_ELEVATED -> I18n.t("gnss.state.notElevated");
-            case NO_DEVICE -> I18n.t("gnss.state.noDevice");
-            case ACCESS_DENIED -> I18n.t("gnss.state.accessDenied");
-            case SESSION_REJECTED -> I18n.t("gnss.state.rejected", I18n.t(s.message()));
-            case ERROR -> I18n.t("gnss.state.error", I18n.t(s.message()));
+            case RUNNING -> I18n.t(SatellitePresenter.stateKey(s.state()),
+                    Ui.dateTime(s.time(), "fmt.dateTime"), s.sessionType());
+            case SESSION_REJECTED, ERROR -> I18n.t(SatellitePresenter.stateKey(s.state()), I18n.t(s.message()));
+            default -> I18n.t(SatellitePresenter.stateKey(s.state()));
         });
-        hintLabel.setText(switch (s.state()) {
-            case NOT_ELEVATED -> I18n.t("gnss.hint.notElevated");
-            case SESSION_REJECTED -> I18n.t("gnss.hint.rejected");
-            case WAITING -> I18n.t("gnss.hint.waiting");
-            case RUNNING -> s.satellites().isEmpty() ? I18n.t("gnss.hint.noSatellites") : "";
-            default -> "";
-        });
-        if (s.state() != GnssSnapshot.State.RUNNING) {
+        String hint = SatellitePresenter.hintKey(s);
+        hintLabel.setText(hint == null ? "" : I18n.t(hint));
+        if (!SatellitePresenter.hasLiveData(s)) {
             // waiting or failed: the last satellites are no longer current and must not look as if they were
-            skyPlot.show(List.of());
-            satelliteTable.getItems().clear();
-            systemTable.getItems().clear();
-            Ui.keyValueRows(summaryGrid, List.of());
-            showBars(List.of());
+            clearLiveViews();
             return;
         }
         stats = gnss.service().tracker().stats();
@@ -285,6 +276,17 @@ public class SatelliteController implements ViewLifecycle {
         showSummary(s);
         showBars(s.satellites());
         showHistory();
+    }
+
+    /** Removes every live value so stale satellites cannot look current while waiting or after an error. */
+    private void clearLiveViews() {
+        stats = Map.of();
+        skyPlot.showMask(null);
+        skyPlot.show(List.of());
+        satelliteTable.getItems().clear();
+        systemTable.getItems().clear();
+        Ui.keyValueRows(summaryGrid, List.of());
+        showBars(List.of());
     }
 
     private void showSummary(GnssSnapshot s) {

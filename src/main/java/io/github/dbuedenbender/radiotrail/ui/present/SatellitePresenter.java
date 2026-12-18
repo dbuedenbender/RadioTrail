@@ -1,5 +1,6 @@
 package io.github.dbuedenbender.radiotrail.ui.present;
 
+import io.github.dbuedenbender.radiotrail.gnss.GnssSnapshot;
 import io.github.dbuedenbender.radiotrail.gnss.Satellite;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 
@@ -14,6 +15,41 @@ import java.util.TreeMap;
 public final class SatellitePresenter {
 
     private SatellitePresenter() {
+    }
+
+    /**
+     * True only while the snapshot contains current satellite data. In every other state the live views
+     * (table, sky plot, summary and bars) must be cleared instead of keeping the last values on screen.
+     */
+    public static boolean hasLiveData(GnssSnapshot snapshot) {
+        return snapshot != null && snapshot.state() == GnssSnapshot.State.RUNNING;
+    }
+
+    /** Translation key of the status line for a GNSS state. */
+    public static String stateKey(GnssSnapshot.State state) {
+        return switch (state) {
+            case RUNNING -> "gnss.state.running";
+            case WAITING -> "gnss.state.waiting";
+            case NOT_ELEVATED -> "gnss.state.notElevated";
+            case NO_DEVICE -> "gnss.state.noDevice";
+            case ACCESS_DENIED -> "gnss.state.accessDenied";
+            case SESSION_REJECTED -> "gnss.state.rejected";
+            case ERROR -> "gnss.state.error";
+        };
+    }
+
+    /** Translation key of the hint below the status line; null hides the hint. */
+    public static String hintKey(GnssSnapshot snapshot) {
+        if (snapshot == null) {
+            return null;
+        }
+        return switch (snapshot.state()) {
+            case NOT_ELEVATED -> "gnss.hint.notElevated";
+            case SESSION_REJECTED -> "gnss.hint.rejected";
+            case WAITING -> "gnss.hint.waiting";
+            case RUNNING -> snapshot.satellites().isEmpty() ? "gnss.hint.noSatellites" : null;
+            default -> null;
+        };
     }
 
     /** Used/received per system, e.g. "GPS 6/9  ·  Galileo 4/7"; "–" without satellites. */
