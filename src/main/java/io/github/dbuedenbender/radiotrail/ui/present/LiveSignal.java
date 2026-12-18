@@ -26,7 +26,7 @@ public final class LiveSignal {
      * @param perSecond   packets per second (mean of the last 10 s)
      * @param lostSeconds seconds since the last packet if none is arriving; -1 = never one, null = running
      */
-    public record State(double rssi, Trend trend, double diffDb, double distance, long perSecond, Long lostSeconds) {
+    public record State(double rssi, Trend trend, double diffDb, double distance, double perSecond, Long lostSeconds) {
     }
 
     /** A single value in the chart: seconds before now (negative) and RSSI. */
@@ -54,7 +54,7 @@ public final class LiveSignal {
      */
     public static State evaluate(List<RssiSample> samples, Instant now, double deviceRssi, double deviceDistance) {
         double recent = mean(samples, now, 0, 2);
-        long perSecond = samples.stream().filter(s -> s.time().isAfter(now.minusSeconds(10))).count() / 10;
+        double perSecond = samples.stream().filter(s -> s.time().isAfter(now.minusSeconds(10))).count() / 10.0;
         if (Double.isNaN(recent)) {
             RssiSample last = samples.isEmpty() ? null : samples.get(samples.size() - 1);
             long lost = last == null ? -1 : Duration.between(last.time(), now).getSeconds();
