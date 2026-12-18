@@ -162,12 +162,32 @@
                                 <include>io.github.dbuedenbender.radiotrail.ui.present</include>
                                 <include>io.github.dbuedenbender.radiotrail.map</include>
                                 <include>io.github.dbuedenbender.radiotrail.service</include>
+                                <include>io.github.dbuedenbender.radiotrail.admin</include>
+                                <include>io.github.dbuedenbender.radiotrail.sightings</include>
                             </includes>
                             <limits>
                                 <limit>
                                     <counter>LINE</counter>
                                     <value>COVEREDRATIO</value>
                                     <minimum>0.65</minimum>
+                                </limit>
+                            </limits>
+                        </rule>
+                        <!-- Hardware-backed services have native fallbacks that only run on Windows hardware;
+                             keep the logic around them covered as a first step towards the 65 % floor. -->
+                        <rule>
+                            <element>PACKAGE</element>
+                            <includes>
+                                <include>io.github.dbuedenbender.radiotrail.bluetooth</include>
+                                <include>io.github.dbuedenbender.radiotrail.cellular</include>
+                                <include>io.github.dbuedenbender.radiotrail.gnss</include>
+                                <include>io.github.dbuedenbender.radiotrail.wifi</include>
+                            </includes>
+                            <limits>
+                                <limit>
+                                    <counter>LINE</counter>
+                                    <value>COVEREDRATIO</value>
+                                    <minimum>0.45</minimum>
                                 </limit>
                             </limits>
                         </rule>
@@ -197,13 +217,13 @@
                 </executions>
             </plugin>
             <plugin>
-                <!-- Static analysis: only high-priority findings fail the build for now -->
+                <!-- Static analysis: medium- and high-priority findings fail the build -->
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
                 <version>4.10.5.0</version>
                 <configuration>
                     <effort>Max</effort>
-                    <threshold>High</threshold>
+                    <threshold>Medium</threshold>
                     <failOnError>true</failOnError>
                     <excludeFilterFile>${project.basedir}/config/spotbugs-exclude.xml</excludeFilterFile>
                 </configuration>

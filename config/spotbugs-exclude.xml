@@ -10,4 +10,23 @@
         <Method name="start"/>
         <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
     </Match>
+    <!--
+        The application's records and models are data holders passed between background services and the
+        JavaFX thread. They deliberately expose their lists, maps, arrays and service references without
+        defensive copies; the collections are replaced rather than mutated and copying on every UI update
+        would defeat the purpose of the snapshots. Immutability is enforced at construction where it matters
+        (List.copyOf, Map.copyOf, unmodifiable views).
+    -->
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- I18n.bundle() hands the shared ResourceBundle to FXMLLoader; it is read-only for callers. -->
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.i18n.I18n"/>
+        <Method name="bundle"/>
+        <Bug pattern="MS_EXPOSE_REP"/>
+    </Match>
 </FindBugsFilter>

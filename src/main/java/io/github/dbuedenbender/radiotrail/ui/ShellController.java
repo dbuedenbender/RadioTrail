@@ -3,12 +3,9 @@ package io.github.dbuedenbender.radiotrail.ui;
 import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
 import io.github.dbuedenbender.radiotrail.ui.widgets.Ui;
 import io.github.dbuedenbender.radiotrail.ui.widgets.Styles;
-import io.github.dbuedenbender.radiotrail.App;
 import io.github.dbuedenbender.radiotrail.Version;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.location.Fix;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
@@ -85,11 +82,13 @@ public class ShellController {
     private Label versionLabel;
 
     private final PositionModel service;
+    private final Navigator navigator;
     private final InvalidationListener statusListener = observable -> updateStatus();
     private final Timeline ticker = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> updateStatus()));
 
-    public ShellController(AppContext context) {
+    public ShellController(AppContext context, Navigator navigator) {
         this.service = context.position();
+        this.navigator = navigator;
     }
 
     @FXML
@@ -196,7 +195,7 @@ public class ShellController {
         }
         I18n.select(target);
         // reload after the click has completed, because this button gets replaced in the process
-        Platform.runLater(App::reloadUi);
+        Platform.runLater(navigator::reloadUi);
     }
 
     @FXML
@@ -244,11 +243,7 @@ public class ShellController {
         navigate("help");
     }
 
-    private static void navigate(String view) {
-        try {
-            App.setRoot(view);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    private void navigate(String view) {
+        navigator.navigate(view);
     }
 }

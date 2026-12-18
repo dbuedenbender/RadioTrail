@@ -53,7 +53,8 @@ public final class WifiService extends BackgroundService<WifiSnapshot, WifiSampl
     protected void published(WifiSnapshot result) {
         if (result.error() == null) {
             WifiConnection c = result.connection();
-            double rssi = c != null && c.rssi() != null ? c.rssi() : Double.NaN;
+            Integer connectionRssi = c != null ? c.rssi() : null;
+            double rssi = connectionRssi != null ? connectionRssi.doubleValue() : Double.NaN;
             addHistory(new WifiSample(result.time(), rssi, result.accessPoints().size()));
         }
     }

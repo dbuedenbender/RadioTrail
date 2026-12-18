@@ -310,12 +310,20 @@ public final class GeoPositionService {
     private void setStatus(Text text, boolean isError) {
         status = text;
         error = isError;
+        if (!isError) {
+            loggedFailure = null;
+        }
         changed();
     }
 
     private void changed() {
         for (Runnable listener : listeners) {
-            listener.run();
+            try {
+                listener.run();
+            } catch (RuntimeException e) {
+                // One faulty listener must not stop positioning or the other listeners
+                Diagnostics.error("Position listener failed", e);
+            }
         }
     }
 }

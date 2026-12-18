@@ -73,7 +73,7 @@ public final class ExportDialog {
         }
         Format format = choose(file.getName(), chooser.getSelectedExtensionFilter(), formats);
         Target target = target(file.toPath(), format);
-        String name = target.file().getFileName().toString();
+        String name = fileName(target.file());
         if (target.confirmOverwrite() && !confirmOverwrite(anchor, name)) {
             return;
         }
@@ -95,12 +95,17 @@ public final class ExportDialog {
 
     /** Appends the format's extension if it is missing. */
     static Target target(Path chosen, Format format) {
-        String name = chosen.getFileName().toString();
+        String name = fileName(chosen);
         if (name.toLowerCase(Locale.ROOT).endsWith("." + format.extension())) {
             return new Target(chosen, false);
         }
         Path withExtension = chosen.resolveSibling(name + "." + format.extension());
         return new Target(withExtension, Files.exists(withExtension));
+    }
+
+    private static String fileName(Path file) {
+        Path name = file.getFileName();
+        return name != null ? name.toString() : file.toString();
     }
 
     private static boolean confirmOverwrite(Node anchor, String fileName) {
@@ -117,6 +122,9 @@ public final class ExportDialog {
      */
     static void write(Format format, Path target) throws IOException {
         Path dir = target.toAbsolutePath().getParent();
+        if (dir == null) {
+            throw new IOException("Export path has no parent directory: " + target);
+        }
         Path tmp = Files.createTempFile(dir, ".radiotrail-export-", ".part");
         try {
             format.writer().write(tmp);

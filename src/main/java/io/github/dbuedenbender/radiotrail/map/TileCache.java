@@ -97,9 +97,13 @@ public final class TileCache {
         // write only after counting, otherwise the new tile would be counted twice
         scanned.join();
         try {
-            Files.createDirectories(file.getParent());
+            Path parent = file.getParent();
+            if (parent == null) {
+                throw new IOException("Invalid tile path: " + file);
+            }
+            Files.createDirectories(parent);
             long old = Files.exists(file) ? Files.size(file) : 0;
-            Path tmp = Files.createTempFile(file.getParent(), "t", ".tmp");
+            Path tmp = Files.createTempFile(parent, "t", ".tmp");
             try {
                 Files.write(tmp, data);
                 Files.setLastModifiedTime(tmp, FileTime.from(clock.instant()));
@@ -168,7 +172,10 @@ public final class TileCache {
     private List<CachedFile> files() {
         List<CachedFile> result = new ArrayList<>();
         try (Stream<Path> walk = Files.walk(dir)) {
-            walk.filter(p -> p.getFileName().toString().endsWith(SUFFIX)).forEach(p -> {
+            walk.filter(p -> {
+                Path name = p.getFileName();
+                return name != null && name.toString().endsWith(SUFFIX);
+            }).forEach(p -> {
                 try {
                     BasicFileAttributes a = Files.readAttributes(p, BasicFileAttributes.class);
                     FileTime access = a.lastAccessTime().compareTo(a.lastModifiedTime()) > 0

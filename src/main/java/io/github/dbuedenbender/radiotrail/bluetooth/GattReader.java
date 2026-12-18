@@ -8,6 +8,7 @@ import com.sun.jna.Memory;
 import com.sun.jna.platform.win32.Guid.IID;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +28,10 @@ public final class GattReader {
      * @param error    error text, null if the connection worked
      */
     public record GattInfo(String name, Map<Text, Text> values, List<String> services, Text error) {
+        public GattInfo {
+            values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
+            services = List.copyOf(services);
+        }
     }
 
     private static final String CLASS_DEVICE = "Windows.Devices.Bluetooth.BluetoothLEDevice";

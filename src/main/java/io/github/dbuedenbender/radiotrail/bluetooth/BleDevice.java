@@ -3,6 +3,8 @@ package io.github.dbuedenbender.radiotrail.bluetooth;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -38,6 +40,10 @@ public record BleDevice(
         int advertisements,
         Instant firstSeen,
         Instant lastSeen) {
+
+    public BleDevice {
+        readings = Collections.unmodifiableMap(new LinkedHashMap<>(readings));
+    }
 
     /** Readings on a single line, null if none are sent. */
     public Text readingsSummary() {

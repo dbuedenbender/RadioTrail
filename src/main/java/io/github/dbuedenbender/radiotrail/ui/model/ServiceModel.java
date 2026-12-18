@@ -23,7 +23,8 @@ public final class ServiceModel<S, H, T extends BackgroundService<S, H>> {
     private final ReadOnlyObjectWrapper<S> snapshot = new ReadOnlyObjectWrapper<>();
     private final ObservableList<H> history = FXCollections.observableArrayList();
     private final ObservableList<H> historyView = FXCollections.unmodifiableObservableList(history);
-    private final Consumer<S> listener = result -> Platform.runLater(() -> update(result));
+    private final Consumer<S> listener = result -> schedule();
+    private boolean refreshPending;
 
     public ServiceModel(T service) {
         this.service = service;
@@ -32,6 +33,21 @@ public final class ServiceModel<S, H, T extends BackgroundService<S, H>> {
         if (current != null) {
             update(current);
         }
+    }
+
+    /** Coalesces several service results until the next FX pulse, like {@link PositionModel}. */
+    private synchronized void schedule() {
+        if (!refreshPending) {
+            refreshPending = true;
+            Platform.runLater(this::refresh);
+        }
+    }
+
+    private void refresh() {
+        synchronized (this) {
+            refreshPending = false;
+        }
+        update(service.latest());
     }
 
     private void update(S result) {

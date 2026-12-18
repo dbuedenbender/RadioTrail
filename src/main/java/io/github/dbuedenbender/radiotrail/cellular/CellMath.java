@@ -120,8 +120,6 @@ public final class CellMath {
     /**
      * Distance from the timing advance (round trip halved); NaN if not reported.
      * GSM: bit periods of 3.69 µs = 553.5 m; LTE: steps of 16 Ts = 78.12 m; NR: nanoseconds.
-     */
-    /**
      * The cell with placeholder and out-of-range values replaced by null. Modems report e.g. 0x0FFFFFFF as cell ID,
      * 65535 as area code or a maximum timing advance for neighbor cells and without registration.
      */

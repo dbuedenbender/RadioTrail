@@ -57,6 +57,15 @@ public final class Fix implements java.io.Serializable {
         this.altitudeErrorMeters = altitudeErrorMeters;
     }
 
+    /** Creates a fix from stored values, e.g. when restoring a session backup. */
+    public static Fix of(double latitude, double longitude, double errorRadiusMeters,
+            double altitude, double altitudeErrorMeters, Instant timestamp,
+            AltitudeReference altitudeReference, double speedMps, double headingDegrees, PositionSource positionSource,
+            double pdop, double hdop, double vdop, double gdop, double tdop) {
+        return new Fix(latitude, longitude, errorRadiusMeters, altitude, altitudeErrorMeters, timestamp,
+                altitudeReference, speedMps, headingDegrees, positionSource, pdop, hdop, vdop, gdop, tdop);
+    }
+
     public double latitude() { return latitude; }
     public double longitude() { return longitude; }
     public double errorRadiusMeters() { return errorRadiusMeters; }

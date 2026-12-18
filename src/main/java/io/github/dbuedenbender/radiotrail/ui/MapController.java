@@ -78,9 +78,11 @@ public class MapController implements ViewLifecycle {
                 shownBleSightings = null;
                 shownCellSightings = null;
                 script("setFollow(" + followToggle.isSelected() + ")");
-                script("setLabels({legend: " + js(I18n.t("map.legend")) + ", altitude: " + js(I18n.t("map.altitude"))
-                        + ", offline: " + js(I18n.t("map.offline")) + "})");
-                script("setTileSource(" + js(maps.tileUrl()) + ", " + js(maps.attribution()) + ")");
+                script("setLabels({legend: " + MapBridge.literal(I18n.t("map.legend")) + ", altitude: "
+                        + MapBridge.literal(I18n.t("map.altitude")) + ", offline: "
+                        + MapBridge.literal(I18n.t("map.offline")) + "})");
+                script("setTileSource(" + MapBridge.literal(maps.tileUrl()) + ", "
+                        + MapBridge.literal(maps.attribution()) + ")");
                 if (visible) {
                     showFix(service.fixProperty().get());
                     showTrack(service.motionProperty().get());
@@ -175,8 +177,7 @@ public class MapController implements ViewLifecycle {
                 }
                 String text = I18n.t(s.label()) + "<br>" + I18n.t("map.cell.best", String.format("%.0f", s.bestSignal()),
                         Ui.dateTime(s.bestTime(), "fmt.dateTime"));
-                json.append(String.format(Locale.ROOT, "[%.7f,%.7f,%s,%s]", s.latitude(), s.longitude(),
-                        s.flagged() ? "true" : "false", js(html(text))));
+                json.append(MapBridge.sightingPoint(s.latitude(), s.longitude(), s.flagged(), text));
             }
         }
         json.append(']');
@@ -203,8 +204,7 @@ public class MapController implements ViewLifecycle {
                 String text = I18n.t(s.label()) + "<br>" + s.key() + (s.kind() != null && !s.kind().equals(s.label())
                         ? "<br>" + I18n.t(s.kind()) : "") + "<br>" + I18n.t("map.ble.best", String.format("%.0f", s.bestSignal()),
                         Ui.dateTime(s.bestTime(), "fmt.dateTime"));
-                json.append(String.format(Locale.ROOT, "[%.7f,%.7f,%s,%s]", s.latitude(), s.longitude(),
-                        s.flagged() ? "true" : "false", js(html(text))));
+                json.append(MapBridge.sightingPoint(s.latitude(), s.longitude(), s.flagged(), text));
             }
         }
         json.append(']');
@@ -212,12 +212,6 @@ public class MapController implements ViewLifecycle {
         if (!data.equals(shownBleSightings) && script("setBleSightings(" + data + ")")) {
             shownBleSightings = data;
         }
-    }
-
-    /** Device names come from foreign radio packets and must not inject HTML; line breaks are kept. */
-    private static String html(String text) {
-        return text.replace('\n', ' ').replace('\r', ' ').replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                .replace("&lt;br&gt;", "<br>");
     }
 
     /** Transfers only new track points; complete retransfer only the first time or after a reset. */
@@ -237,7 +231,7 @@ public class MapController implements ViewLifecycle {
             if (json.length() > 1) {
                 json.append(',');
             }
-            json.append(String.format(Locale.ROOT, "[%.7f,%.7f,%.1f]", p[0], p[1], p[2]));
+            json.append(MapBridge.trackPoint(p));
         }
         json.append(']');
         if (script((full ? "setTrack(" : "appendTrack(") + json + ")")) {
@@ -277,7 +271,4 @@ public class MapController implements ViewLifecycle {
         }
     }
 
-    private static String js(String text) {
-        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'";
-    }
 }

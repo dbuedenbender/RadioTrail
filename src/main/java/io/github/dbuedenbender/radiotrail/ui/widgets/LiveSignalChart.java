@@ -114,7 +114,9 @@ public final class LiveSignalChart extends Pane {
         g.setLineWidth(1);
         g.setTextBaseline(VPos.CENTER);
         g.setTextAlign(TextAlignment.RIGHT);
-        for (double dbm = MIN_DBM; dbm <= MAX_DBM; dbm += 10) {
+        int dbmLines = (int) Math.round((MAX_DBM - MIN_DBM) / 10);
+        for (int i = 0; i <= dbmLines; i++) {
+            double dbm = MIN_DBM + i * 10;
             double py = Math.round(y(dbm, h)) + 0.5;
             g.setStroke(GRID);
             g.strokeLine(LEFT, py, w - RIGHT, py);
@@ -123,7 +125,9 @@ public final class LiveSignalChart extends Pane {
         }
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.TOP);
-        for (double s = -windowSeconds; s <= 0; s += 10) {
+        int secondLines = (int) Math.floor(windowSeconds / 10);
+        for (int i = 0; i <= secondLines; i++) {
+            double s = -windowSeconds + i * 10;
             double px = Math.round(x(s, w)) + 0.5;
             g.setStroke(GRID);
             g.strokeLine(px, TOP, px, h - BOTTOM);

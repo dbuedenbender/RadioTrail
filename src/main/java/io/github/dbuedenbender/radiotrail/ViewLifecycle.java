@@ -1,6 +1,6 @@
 package io.github.dbuedenbender.radiotrail;
 
-/** Optional callbacks for controllers whose views are cached by {@link App}. */
+/** Optional callbacks for controllers whose views are cached by {@link io.github.dbuedenbender.radiotrail.ui.Navigator}. */
 public interface ViewLifecycle {
 
     /** View is shown: register listeners, refresh the display. */

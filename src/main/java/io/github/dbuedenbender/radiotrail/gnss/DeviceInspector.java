@@ -107,6 +107,10 @@ public final class DeviceInspector {
      * @param sensorNames names of all devices of class "Sensor" (for troubleshooting)
      */
     public record Result(List<DeviceInfo> devices, int scanned, int lastError, List<String> sensorNames) {
+        public Result {
+            devices = List.copyOf(devices);
+            sensorNames = List.copyOf(sensorNames);
+        }
     }
 
     private DeviceInspector() {

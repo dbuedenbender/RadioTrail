@@ -19,15 +19,16 @@ import java.util.function.Consumer;
  */
 public abstract class BackgroundService<S, H> {
 
-    private static final long PAUSE_STEP_MS = 250;
     private static final long RETRY_MS = 10_000;
 
     private final String threadName;
     private final int maxHistory;
     private final List<Consumer<S>> listeners = new CopyOnWriteArrayList<>();
     private final Deque<H> history = new ArrayDeque<>();
+    /** Guards wakeRequested and lets {@link #pause} sleep until {@link #wake} or the timeout. */
+    private final Object wakeLock = new Object();
     private volatile S latest;
-    private volatile boolean wakeRequested;
+    private boolean wakeRequested;
     /** The same failure is logged once, not on every retry; null after a result. */
     private volatile String loggedFailure;
     private Thread worker;
@@ -161,7 +162,12 @@ public abstract class BackgroundService<S, H> {
         loggedFailure = null;
         published(result);
         for (Consumer<S> listener : listeners) {
-            listener.accept(result);
+            try {
+                listener.accept(result);
+            } catch (RuntimeException e) {
+                // One faulty listener must not stop the polling loop or the other listeners
+                Diagnostics.error("Listener of service " + threadName + " failed", e);
+            }
         }
     }
 
@@ -177,20 +183,37 @@ public abstract class BackgroundService<S, H> {
 
     /** Wakes the loop early, e.g. for "Scan now". */
     protected final void wake() {
-        wakeRequested = true;
+        synchronized (wakeLock) {
+            wakeRequested = true;
+            wakeLock.notifyAll();
+        }
     }
 
     /** @return true if {@link #wake()} was requested since the last call */
     protected final boolean takeWake() {
-        boolean requested = wakeRequested;
-        wakeRequested = false;
-        return requested;
+        synchronized (wakeLock) {
+            boolean requested = wakeRequested;
+            wakeRequested = false;
+            return requested;
+        }
     }
 
     /** Waits up to {@code millis}; returns earlier if {@link #wake()} is requested. */
     protected final void pause(long millis) throws InterruptedException {
-        for (long waited = 0; waited < millis && !wakeRequested; waited += PAUSE_STEP_MS) {
-            Thread.sleep(PAUSE_STEP_MS);
+        if (millis <= 0) {
+            return;
+        }
+        long deadline = System.nanoTime() + millis * 1_000_000L;
+        synchronized (wakeLock) {
+            while (!wakeRequested) {
+                long remaining = deadline - System.nanoTime();
+                if (remaining <= 0) {
+                    return;
+                }
+                long millisPart = remaining / 1_000_000L;
+                int nanosPart = (int) (remaining % 1_000_000L);
+                wakeLock.wait(millisPart, nanosPart);
+            }
         }
     }
 }

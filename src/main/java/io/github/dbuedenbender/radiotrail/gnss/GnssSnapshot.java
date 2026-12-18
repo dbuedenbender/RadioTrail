@@ -31,6 +31,10 @@ public record GnssSnapshot(
         FixDetails details,
         Text message) {
 
+    public GnssSnapshot {
+        satellites = List.copyOf(satellites);
+    }
+
     public enum State {
         /** App runs without admin rights. */
         NOT_ELEVATED,

@@ -16,7 +16,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Renamed the project to RadioTrail.
 - CSV exports of access points and samples have two more columns at the end.
-- Build: `mvnw verify` enforces JaCoCo coverage and SpotBugs; CI runs CodeQL, GitHub Actions are pinned to commit SHAs, and releases include a CycloneDX SBOM and a build provenance attestation.
+- Build: `mvnw verify` enforces JaCoCo coverage and SpotBugs (now including medium-priority findings); the coverage gate also covers the Bluetooth, cellular, GNSS, Wi-Fi, admin and sighting packages. CI runs CodeQL, GitHub Actions are pinned to commit SHAs, and releases include a CycloneDX SBOM and a build provenance attestation.
+- The session handoff for "Restart as administrator" uses a versioned binary format instead of Java serialization, so format changes can be recognized and migrated.
+- Architecture: view loading and navigation moved from static `App` state into an instance-based `Navigator`; service wake-ups use a condition instead of polling, listener failures are isolated, FX model updates are coalesced, snapshot records defensively copy their collections, and map JS/HTML escaping lives in a testable `MapBridge`.
 - Cellular page without a SIM card: the hint no longer claims that the modem reports no cells, and the cell summary appears below it whenever the modem reports cells.
 
 ### Fixed

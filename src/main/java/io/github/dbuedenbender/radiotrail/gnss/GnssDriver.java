@@ -102,9 +102,9 @@ final class GnssDriver implements AutoCloseable {
     private final Memory fixOverlapped = new Memory(OVERLAPPED_SIZE);
     private final Memory fixInput = new Memory(4);
     private final Memory fixOutput = new Memory(EVENT_BUFFER_SIZE);
-    private boolean fixPending;
-    private int sessionId;
-    private int sessionType;
+    private volatile boolean fixPending;
+    private volatile int sessionId;
+    private volatile int sessionType;
 
     private GnssDriver(HANDLE device) {
         this.device = device;

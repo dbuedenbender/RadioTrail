@@ -13,6 +13,11 @@ import java.util.List;
 public record BluetoothSnapshot(Instant time, BluetoothAdapter adapter, boolean scanning,
         List<BleDevice> devices, List<PairedDevice> paired, Text error) {
 
+    public BluetoothSnapshot {
+        devices = List.copyOf(devices);
+        paired = List.copyOf(paired);
+    }
+
     static BluetoothSnapshot error(Text message) {
         return new BluetoothSnapshot(Instant.now(), null, false, List.of(), List.of(), message);
     }

@@ -13,6 +13,10 @@ import java.util.List;
 public record CellularSnapshot(Instant time, ModemInfo modem, NetworkInfo network, List<Cell> cells,
         boolean cellsReported, Text error) {
 
+    public CellularSnapshot {
+        cells = List.copyOf(cells);
+    }
+
     static CellularSnapshot error(Text message) {
         return new CellularSnapshot(Instant.now(), null, null, List.of(), false, message);
     }
