@@ -38,6 +38,25 @@ class ExportDialogTest {
         assertEquals(List.of(target), files());
     }
 
+    @Test
+    void extensionIsAppendedWhenMissing() {
+        ExportDialog.Format gpx = ExportDialog.Format.gpx(file -> { });
+        assertEquals(new ExportDialog.Target(dir.resolve("track.gpx"), false), ExportDialog.target(dir.resolve("track"), gpx));
+        assertEquals(new ExportDialog.Target(dir.resolve("Track.GPX"), false), ExportDialog.target(dir.resolve("Track.GPX"), gpx));
+        assertEquals(new ExportDialog.Target(dir.resolve("track.csv.gpx"), false),
+                ExportDialog.target(dir.resolve("track.csv"), gpx));
+    }
+
+    /** The save dialog only asked about "track"; replacing "track.gpx" needs its own confirmation. */
+    @Test
+    void appendedNameOfAnExistingFileNeedsConfirmation() throws IOException {
+        ExportDialog.Format gpx = ExportDialog.Format.gpx(file -> { });
+        Files.writeString(dir.resolve("track.gpx"), "older export");
+        assertEquals(new ExportDialog.Target(dir.resolve("track.gpx"), true), ExportDialog.target(dir.resolve("track"), gpx));
+        assertEquals(new ExportDialog.Target(dir.resolve("track.gpx"), false),
+                ExportDialog.target(dir.resolve("track.gpx"), gpx), "typed in full: the dialog already asked");
+    }
+
     private List<Path> files() throws IOException {
         try (Stream<Path> list = Files.list(dir)) {
             return list.toList();

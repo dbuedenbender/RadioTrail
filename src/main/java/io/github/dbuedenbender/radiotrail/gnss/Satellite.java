@@ -53,11 +53,11 @@ public record Satellite(int id, String constellation, boolean used, double eleva
     }
 
     /**
-     * Has a valid position in the sky. Elevation 0 and azimuth 0 without signal is treated as the driver's placeholder
-     * for "position unknown".
+     * Has a valid position in the sky. Elevation 0 and azimuth 0 is the driver's placeholder for "position unknown",
+     * also for satellites it already receives (a real satellite is practically never exactly there).
      */
     public boolean hasPosition() {
-        if (elevation == 0 && azimuth == 0 && snr <= 0) {
+        if (elevation == 0 && azimuth == 0) {
             return false;
         }
         return !Double.isNaN(elevation) && !Double.isNaN(azimuth) && elevation >= 0 && elevation <= 90;

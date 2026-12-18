@@ -80,6 +80,8 @@ public final class BluetoothScanner implements BleSource {
 
     /** Weight of a new RSSI value in the smoothing. */
     private static final double RSSI_SMOOTHING = 0.3;
+    /** Windows reports this level when it has none for the packet. */
+    static final int RSSI_UNKNOWN = -127;
 
     private final ComPtr watcher;
     private final boolean uninitialize;
@@ -219,7 +221,9 @@ public final class BluetoothScanner implements BleSource {
             ad.txPower = txPower;
         }
         entries.computeIfAbsent(address, Entry::new).update(rssi, ad, addressType, connectable);
-        listener.received(address, rssi);
+        if (measured(rssi)) {
+            listener.received(address, rssi);
+        }
     }
 
     /** Rebuilds the AD structures of the packet from the DataSections. */
@@ -282,6 +286,11 @@ public final class BluetoothScanner implements BleSource {
         Diagnostics.log("BLE: advertisement watcher stopped");
     }
 
+    /** A real level, not the placeholder {@link #RSSI_UNKNOWN}. */
+    static boolean measured(int rssi) {
+        return rssi > RSSI_UNKNOWN;
+    }
+
     /** Collected data of a device; updated from several thread pool threads. */
     private static final class Entry {
         private final long address;
@@ -298,7 +307,9 @@ public final class BluetoothScanner implements BleSource {
         }
 
         synchronized void update(int newRssi, Advertisement ad, int type, Boolean isConnectable) {
-            rssi = Double.isNaN(rssi) ? newRssi : rssi + RSSI_SMOOTHING * (newRssi - rssi);
+            if (measured(newRssi)) {
+                rssi = Double.isNaN(rssi) ? newRssi : rssi + RSSI_SMOOTHING * (newRssi - rssi);
+            }
             data.merge(ad);
             count++;
             lastSeen = Instant.now();
@@ -314,9 +325,9 @@ public final class BluetoothScanner implements BleSource {
             return lastSeen;
         }
 
-        /** @return null as long as no advertisement has been recorded yet */
+        /** @return null as long as no advertisement with a measured level has been recorded yet */
         synchronized BleDevice toDevice() {
-            if (count == 0) {
+            if (count == 0 || Double.isNaN(rssi)) {
                 return null;
             }
             return new BleDevice(mac(address), address, addressType == ADDRESS_RANDOM,

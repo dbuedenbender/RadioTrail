@@ -22,7 +22,7 @@ import java.util.Locale;
 public final class Diagnostics {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
-    private static final long MAX_LOG_BYTES = 2L * 1024 * 1024;
+    static final long MAX_LOG_BYTES = 2L * 1024 * 1024;
     private static final int REPORT_LINES = 200;
     private static final Object LOCK = new Object();
     private static final Path LOG_DIR = logDirectory();
@@ -41,7 +41,7 @@ public final class Diagnostics {
             started = true;
             try {
                 Files.createDirectories(LOG_DIR);
-                rotate();
+                rotate(LOG_FILE);
             } catch (IOException ignored) {
                 // diagnostics must never prevent the app from starting
             }
@@ -94,17 +94,17 @@ public final class Diagnostics {
                 .append(System.lineSeparator());
         report.append("Log: ").append(LOG_FILE).append(System.lineSeparator());
         report.append("--- log ---").append(System.lineSeparator());
-        report.append(tail());
+        report.append(tail(LOG_FILE, REPORT_LINES));
         return report.toString();
     }
 
-    private static String tail() {
+    static String tail(Path logFile, int maxLines) {
         try {
-            if (!Files.isRegularFile(LOG_FILE)) {
+            if (!Files.isRegularFile(logFile)) {
                 return "(no log entries yet)";
             }
-            List<String> lines = Files.readAllLines(LOG_FILE, StandardCharsets.UTF_8);
-            int from = Math.max(0, lines.size() - REPORT_LINES);
+            List<String> lines = Files.readAllLines(logFile, StandardCharsets.UTF_8);
+            int from = Math.max(0, lines.size() - maxLines);
             return String.join(System.lineSeparator(), lines.subList(from, lines.size()));
         } catch (IOException e) {
             return "(log not readable: " + e.getMessage() + ")";
@@ -114,7 +114,7 @@ public final class Diagnostics {
     private static void write(String text) {
         synchronized (LOCK) {
             try {
-                rotate();
+                rotate(LOG_FILE);
             } catch (IOException ignored) {
                 // e.g. open in another program: keep writing to the current file
             }
@@ -128,9 +128,10 @@ public final class Diagnostics {
         }
     }
 
-    private static void rotate() throws IOException {
-        if (Files.isRegularFile(LOG_FILE) && Files.size(LOG_FILE) > MAX_LOG_BYTES) {
-            Files.move(LOG_FILE, LOG_DIR.resolve("radiotrail.1.log"), StandardCopyOption.REPLACE_EXISTING);
+    /** Above 2 MB the log becomes {@code radiotrail.1.log}, replacing the older one. */
+    static void rotate(Path logFile) throws IOException {
+        if (Files.isRegularFile(logFile) && Files.size(logFile) > MAX_LOG_BYTES) {
+            Files.move(logFile, logFile.resolveSibling("radiotrail.1.log"), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

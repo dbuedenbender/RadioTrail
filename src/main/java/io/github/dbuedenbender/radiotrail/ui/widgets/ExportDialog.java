@@ -9,7 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import javafx.scene.Node;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 
@@ -69,15 +72,43 @@ public final class ExportDialog {
             return;
         }
         Format format = choose(file.getName(), chooser.getSelectedExtensionFilter(), formats);
-        if (!file.getName().toLowerCase().endsWith("." + format.extension())) {
-            file = new File(file.getPath() + "." + format.extension());
+        Target target = target(file.toPath(), format);
+        String name = target.file().getFileName().toString();
+        if (target.confirmOverwrite() && !confirmOverwrite(anchor, name)) {
+            return;
         }
         try {
-            write(format, file.toPath());
-            status.setText(I18n.t(doneKey, Integer.toString(count), file.getName()));
+            write(format, target.file());
+            status.setText(I18n.t(doneKey, Integer.toString(count), name));
         } catch (IOException e) {
             status.setText(I18n.t("export.failed", String.valueOf(e.getMessage())));
         }
+    }
+
+    /**
+     * File actually written.
+     *
+     * @param confirmOverwrite the extension was appended and that file exists: the save dialog did not ask about it
+     */
+    record Target(Path file, boolean confirmOverwrite) {
+    }
+
+    /** Appends the format's extension if it is missing. */
+    static Target target(Path chosen, Format format) {
+        String name = chosen.getFileName().toString();
+        if (name.toLowerCase(Locale.ROOT).endsWith("." + format.extension())) {
+            return new Target(chosen, false);
+        }
+        Path withExtension = chosen.resolveSibling(name + "." + format.extension());
+        return new Target(withExtension, Files.exists(withExtension));
+    }
+
+    private static boolean confirmOverwrite(Node anchor, String fileName) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, I18n.t("export.overwrite", fileName),
+                ButtonType.OK, ButtonType.CANCEL);
+        alert.initOwner(anchor.getScene().getWindow());
+        alert.setHeaderText(null);
+        return alert.showAndWait().filter(ButtonType.OK::equals).isPresent();
     }
 
     /**

@@ -17,7 +17,10 @@ public final class CellularPresenter {
             return "";
         }
         if (s.modem().simIccId() == null) {
-            return I18n.t("cell.hint.noSim");
+            // some modems report cells without SIM; the count belongs to them as well
+            return s.cellsReported() && !s.cells().isEmpty()
+                    ? I18n.t("cell.hint.noSim") + "\n" + cellSummary(s, sightings)
+                    : I18n.t("cell.hint.noSim");
         }
         if (Boolean.FALSE.equals(s.modem().radioOn())) {
             return I18n.t("cell.hint.radioOff");
@@ -25,6 +28,10 @@ public final class CellularPresenter {
         if (!s.cellsReported()) {
             return I18n.t("cell.hint.noCells");
         }
+        return cellSummary(s, sightings);
+    }
+
+    private static String cellSummary(CellularSnapshot s, int sightings) {
         long serving = s.cells().stream().filter(Cell::serving).count();
         long technologies = s.cells().stream().map(Cell::technology).distinct().count();
         return I18n.t("cell.summary", Integer.toString(s.cells().size()), Long.toString(serving),

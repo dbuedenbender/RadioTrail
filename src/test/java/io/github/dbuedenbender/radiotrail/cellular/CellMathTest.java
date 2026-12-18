@@ -85,4 +85,38 @@ class CellMathTest {
         assertEquals("LTE/1300/77", neighbour.key());
         assertNull(new Cell(false, Cell.GSM, null, null, null, null, null, null, null, null, null, null, null).key());
     }
+
+    /** Values the DW5933e reported without SIM card: positive levels, all-ones identities, maximum timing advance. */
+    @Test
+    void placeholdersBecomeUnknown() {
+        Cell neighbor = CellMath.plausible(new Cell(false, Cell.LTE, null, 268_435_455L, 65_535, 242, 1300, 42.0, 23.0,
+                null, 268_435_455, null, null));
+        assertNull(neighbor.cellId());
+        assertNull(neighbor.areaCode());
+        assertNull(neighbor.signalDbm());
+        assertNull(neighbor.qualityDb());
+        assertNull(neighbor.timingAdvance());
+        assertTrue(Double.isNaN(neighbor.distanceMeters()));
+        assertEquals("LTE/1300/242", neighbor.key(), "recognized by channel and PCI instead");
+    }
+
+    @Test
+    void realValuesStay() {
+        Cell serving = new Cell(true, Cell.LTE, "26201", 30_540_289L, 13_880, 317, 1300, -95.0, -11.5, null, 12, null,
+                null);
+        assertEquals(serving, CellMath.plausible(serving));
+        Cell nr = new Cell(true, Cell.NR, "26201", 0xF_FFFF_FFFEL, 0xFFFFFE, 1007, 643_334, -31.0, 20.0, 40.0, 3846,
+                null, null);
+        assertEquals(nr, CellMath.plausible(nr));
+    }
+
+    @Test
+    void physicalIdAndTimingAdvanceFollowTheTechnology() {
+        assertNull(CellMath.plausible(new Cell(true, Cell.LTE, null, 1L, 1, 504, 1, -90.0, null, null, 1283, null,
+                null)).physicalId());
+        Cell gsm = CellMath.plausible(new Cell(true, Cell.GSM, null, 1L, 0xFFFE, null, 1, -70.0, null, null, 64, null,
+                null));
+        assertNull(gsm.timingAdvance());
+        assertNull(gsm.areaCode(), "LAC 0xFFFE is reserved");
+    }
 }

@@ -17,6 +17,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Renamed the project to RadioTrail.
 - CSV exports of access points and samples have two more columns at the end.
 - Build: `mvnw verify` enforces JaCoCo coverage and SpotBugs; CI runs CodeQL, GitHub Actions are pinned to commit SHAs, and releases include a CycloneDX SBOM and a build provenance attestation.
+- Cellular page without a SIM card: the hint no longer claims that the modem reports no cells, and the cell summary appears below it whenever the modem reports cells.
 
 ### Fixed
 
@@ -27,6 +28,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Layout of the cellular page, the satellite hint and the satellite legend.
 - The log file could grow without limit; positioning, satellite and map server errors were missing from it.
 - The SNTP request counter is atomic, so the status cannot lose a request.
+- Export could replace an existing file without asking when RadioTrail added the file extension itself.
+- Satellites page: a received satellite without a known position was drawn on the horizon in the north; long values in the reception card were cut off; an empty hint left a gap above the tabs.
+- Satellites page: after an error or while waiting for data the last satellites stayed on screen as if they were current.
+- Satellite trend: compares the last two minutes, so a satellite past its highest point shows as setting.
+- Unsigned pre-release workflow: an existing tag is now built from the tag, not from the current branch.
+- Cellular: placeholder values from the modem (positive signal levels, all-ones cell IDs and area codes, maximum timing advance) are shown as unknown instead of as measurements and a distance of millions of kilometres.
+- Bluetooth: packets without a level (-127 dBm) no longer pull down the signal, and beacons with an implausible calibration no longer appear kilometres away.
 
 ## [0.1.0] - 2026-12-11
 

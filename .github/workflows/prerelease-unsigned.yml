@@ -29,22 +29,27 @@ jobs:
           java-version: '25'
           cache: maven
 
-      - name: Check tag matches pom.xml and create the tag if needed
+      - name: Check out an existing tag, check it against pom.xml, create it if needed
         shell: pwsh
         run: |
+          git fetch --tags --force
+          $exists = [bool](git tag --list $env:RELEASE_TAG)
+          if ($exists) {
+            # Build exactly what the tag points to, not the current state of the branch
+            git checkout --detach "refs/tags/$env:RELEASE_TAG"
+            if ($LASTEXITCODE -ne 0) { throw "Checkout of $env:RELEASE_TAG failed" }
+            Write-Host "Tag $env:RELEASE_TAG already exists, building it"
+          }
           [xml]$pom = Get-Content pom.xml
           $version = [string]$pom.project.version
           if ($env:RELEASE_TAG -ne "v$version") {
             throw "Tag $env:RELEASE_TAG does not match pom.xml version $version"
           }
-          git fetch --tags --force
-          if (-not (git tag --list $env:RELEASE_TAG)) {
+          if (-not $exists) {
             git tag $env:RELEASE_TAG
             # A push with GITHUB_TOKEN does not trigger the signed Release workflow.
             git push origin $env:RELEASE_TAG
             Write-Host "Created tag $env:RELEASE_TAG"
-          } else {
-            Write-Host "Tag $env:RELEASE_TAG already exists"
           }
 
       - name: Ensure WiX Toolset 3

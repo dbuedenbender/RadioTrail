@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Map;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.Label;
@@ -41,13 +43,43 @@ public final class Ui {
     /** Row "label  value"; label and tooltip ({@code key + ".tip"}) come from the translation. */
     public static void keyValueRow(GridPane grid, String key, String value) {
         Label name = new Label(I18n.t(key));
+        name.setUserData(key);
         name.getStyleClass().add("kv-key");
         name.setMinWidth(Region.USE_PREF_SIZE);
         tip(name, key + ".tip");
         Label text = new Label(value);
         text.getStyleClass().add("kv-value");
         text.setWrapText(true);
+        // grow with the wrapped text at the actual width; otherwise long values are cut off with "…"
+        text.widthProperty().addListener(o -> fitHeight(text));
+        text.textProperty().addListener(o -> fitHeight(text));
         grid.addRow(grid.getRowCount(), name, text);
+    }
+
+    /**
+     * Shows the rows (key → value). If the keys are the same as before, only the values change: new labels would
+     * start with one line and jump to their wrapped height on every update.
+     */
+    public static void keyValueRows(GridPane grid, List<Map.Entry<String, String>> rows) {
+        List<Node> children = grid.getChildren();
+        boolean sameKeys = children.size() == 2 * rows.size();
+        for (int i = 0; sameKeys && i < rows.size(); i++) {
+            sameKeys = rows.get(i).getKey().equals(children.get(2 * i).getUserData());
+        }
+        if (sameKeys) {
+            for (int i = 0; i < rows.size(); i++) {
+                ((Label) children.get(2 * i + 1)).setText(rows.get(i).getValue());
+            }
+        } else {
+            children.clear();
+            rows.forEach(row -> keyValueRow(grid, row.getKey(), row.getValue()));
+        }
+    }
+
+    private static void fitHeight(Label label) {
+        if (label.getWidth() > 0) {
+            label.setMinHeight(label.prefHeight(label.getWidth()));
+        }
     }
 
     public static String duration(Duration d) {

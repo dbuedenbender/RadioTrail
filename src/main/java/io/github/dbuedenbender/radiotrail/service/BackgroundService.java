@@ -127,10 +127,15 @@ public abstract class BackgroundService<S, H> {
         }
     }
 
+    /** Writes a failure to the diagnostics log; called once per distinct failure, not on every retry. */
+    protected void logFailure(String message, Throwable e) {
+        Diagnostics.error(message, e);
+    }
+
     private void reportFailure(Throwable e) {
         String description = describe(e);
         if (!description.equals(loggedFailure)) {
-            Diagnostics.error("Service " + threadName + " failed", e);
+            logFailure("Service " + threadName + " failed", e);
         }
         try {
             S failed = failure(description);

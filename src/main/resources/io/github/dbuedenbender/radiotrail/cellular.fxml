@@ -63,7 +63,7 @@
                                         </VBox>
                                     </children>
                                 </GridPane>
-                                <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" />
+                                <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" minHeight="-Infinity" />
                                 <TableView fx:id="cellTable" VBox.vgrow="ALWAYS" />
                             </children>
                         </VBox>

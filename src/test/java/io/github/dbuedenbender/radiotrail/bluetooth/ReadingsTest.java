@@ -211,4 +211,106 @@ class ReadingsTest {
         return new BleDevice(BluetoothScanner.mac(address), address, random, Text.literal(""), null, null, false, null, -60, null, 1,
                 false, null, Map.of(), 1, java.time.Instant.now(), java.time.Instant.now());
     }
+
+    private static Map<String, String> bthome(int... objects) {
+        int[] d = new int[objects.length + 1];
+        d[0] = 0x40;
+        System.arraycopy(objects, 0, d, 1, objects.length);
+        return en(Readings.of(serviceData(Readings.SERVICE_BTHOME, d)));
+    }
+
+    /** One object per call: several IDs share a label (e.g. two temperature resolutions). */
+    @Test
+    void bthomeValuesUseTheirScale() {
+        assertEquals("22.5 °C", bthome(0x45, 0xE1, 0x00).get("Temperature"));
+        assertEquals("-3.5 °C", bthome(0x58, 0xF6).get("Temperature"));
+        assertEquals("55 %", bthome(0x2E, 55).get("Humidity"));
+        assertEquals("1008.83 hPa", bthome(0x04, 0x13, 0x8A, 0x01).get("Air pressure"));
+        assertEquals("100 lx", bthome(0x05, 0x10, 0x27, 0x00).get("Illuminance"));
+        assertEquals("10.00 °C", bthome(0x08, 0xE8, 0x03).get("Dew point"));
+        assertEquals("3.000 V", bthome(0x0C, 0xB8, 0x0B).get("Battery voltage"));
+        assertEquals("23.0 V", bthome(0x4A, 0xE6, 0x00).get("Battery voltage"));
+        assertEquals("800 ppm", bthome(0x12, 0x20, 0x03).get("CO₂"));
+        assertEquals("100 µg/m³", bthome(0x13, 0x64, 0x00).get("VOC"));
+        assertEquals("12 µg/m³", bthome(0x0D, 0x0C, 0x00).get("Particulates PM2.5"));
+        assertEquals("20 µg/m³", bthome(0x0E, 0x14, 0x00).get("Particulates PM10"));
+        assertEquals("25.00 %", bthome(0x14, 0xC4, 0x09).get("Soil moisture"));
+        assertEquals("40 %", bthome(0x2F, 40).get("Soil moisture"));
+        assertEquals("1000.000 kWh", bthome(0x4D, 0x40, 0x42, 0x0F, 0x00).get("Energy"));
+        assertEquals("100.00 W", bthome(0x0B, 0x10, 0x27, 0x00).get("Power"));
+        assertEquals("1.000 A", bthome(0x43, 0xE8, 0x03).get("Current"));
+        assertEquals("-1.000 A", bthome(0x5D, 0x18, 0xFC).get("Current"));
+        assertEquals("4.5", bthome(0x46, 0x2D).get("UV index"));
+    }
+
+    @Test
+    void bthomeBinarySensors() {
+        Map<String, String> r = bthome(0x2D, 1, 0x1A, 0, 0x11, 1, 0x15, 1);
+        assertEquals("open", r.get("Window"));
+        assertEquals("closed", r.get("Door"));
+        assertEquals("open", r.get("Opening"));
+        assertEquals("yes", r.get("Battery low"));
+    }
+
+    @Test
+    void ruuviRawV1OfficialTestVectorAndNegativeTemperature() {
+        Map<String, String> r = en(Readings.of(manufacturer(Readings.COMPANY_RUUVI,
+                0x03, 0x29, 0x1A, 0x1E, 0xCE, 0x1E, 0xFC, 0x18, 0xF9, 0x42, 0x02, 0xCA, 0x0B, 0x53)));
+        assertEquals("Ruuvi RAWv1", r.get("Format"));
+        assertEquals("20.5 %", r.get("Humidity"));
+        assertEquals("26.30 °C", r.get("Temperature"));
+        assertEquals("1027.7 hPa", r.get("Air pressure"));
+        assertEquals("2.899 V", r.get("Battery voltage"));
+        Map<String, String> cold = en(Readings.of(manufacturer(Readings.COMPANY_RUUVI,
+                0x03, 0x29, 0x81, 0x32, 0xCE, 0x1E, 0, 0, 0, 0, 0, 0, 0x0B, 0x53)));
+        assertEquals("-1.50 °C", cold.get("Temperature"));
+    }
+
+    @Test
+    void ruuviRawV2MissingValuesAreLeftOut() {
+        int[] d = new int[24];
+        d[0] = 0x05;
+        d[1] = 0x80; // temperature 0x8000 = not available
+        d[3] = 0xFF;
+        d[4] = 0xFF;
+        d[5] = 0xFF;
+        d[6] = 0xFF;
+        d[13] = 0xFF;
+        d[14] = 0xE0;
+        Map<String, String> r = en(Readings.of(manufacturer(Readings.COMPANY_RUUVI, d)));
+        assertEquals(Map.of("Format", "Ruuvi RAWv2"), r);
+    }
+
+    @Test
+    void eddystoneUidAndAltBeacon() {
+        int[] uid = new int[18];
+        uid[0] = 0x00;
+        uid[1] = 0xEE;
+        for (int i = 0; i < 16; i++) {
+            uid[2 + i] = i;
+        }
+        Map<String, String> r = en(Readings.of(serviceData(0xFEAA, uid)));
+        assertEquals("00010203040506070809", r.get("Namespace"));
+        assertEquals("0A0B0C0D0E0F", r.get("Instance"));
+
+        int[] alt = new int[24];
+        alt[0] = 0xBE;
+        alt[1] = 0xAC;
+        alt[18] = 0x00;
+        alt[19] = 0x02;
+        alt[20] = 0x00;
+        alt[21] = 0x03;
+        alt[22] = -60;
+        Map<String, String> a = en(Readings.of(manufacturer(0x0118, alt)));
+        assertEquals("AltBeacon", a.get("Format"));
+        assertEquals("2", a.get("Major"));
+        assertEquals("3", a.get("Minor"));
+        assertEquals("-60 dBm", a.get("Level at 1 m"));
+    }
+
+    @Test
+    void batteryServiceAndUnknownEddystoneFrame() {
+        assertEquals("64 %", en(Readings.of(serviceData(Readings.SERVICE_BATTERY, 64))).get("Battery"));
+        assertTrue(Readings.of(serviceData(0xFEAA, 0x30, 0, 0)).isEmpty());
+    }
 }

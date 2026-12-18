@@ -277,22 +277,27 @@ final class Advertisement {
     /** Expected level at a distance of 1 m: from the beacon calibration, otherwise the default value. */
     int powerAt1m() {
         byte[] apple = manufacturerData.get(COMPANY_APPLE);
-        if (apple != null && isIBeacon(apple)) {
+        if (apple != null && isIBeacon(apple) && calibrated(apple[22])) {
             return apple[22];
         }
         byte[] alt = altBeacon();
-        if (alt != null) {
+        if (alt != null && calibrated(alt[22])) {
             return alt[22];
         }
         // only UID and URL frames carry the calibration; TLM frames in between must not displace it
         for (int frame : new int[] {EDDYSTONE_UID, EDDYSTONE_URL}) {
             byte[] eddystone = eddystoneFrames.get(frame);
-            if (eddystone != null && eddystone.length >= 2) {
+            if (eddystone != null && eddystone.length >= 2 && calibrated(eddystone[1] - LOSS_0M_TO_1M)) {
                 return eddystone[1] - LOSS_0M_TO_1M;
             }
         }
         // TX Power Level is not calibrated on phones and trackers and yields unusable distances
         return DEFAULT_POWER_AT_1M;
+    }
+
+    /** Level at 1 m in a usable range; beacons with e.g. +11 dBm would yield distances of kilometres. */
+    private static boolean calibrated(int powerAt1m) {
+        return powerAt1m >= -100 && powerAt1m <= -20;
     }
 
     String services() {

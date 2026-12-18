@@ -3,6 +3,7 @@ package io.github.dbuedenbender.radiotrail.gnss;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
@@ -93,8 +94,7 @@ public final class SatelliteTracker {
         double sum = 0;
         double min = Double.NaN;
         int n = 0;
-        Point first = null;
-        Point last = null;
+        List<Point> positions = new ArrayList<>();
         for (Point p : list) {
             if (p.snr() > 0) {
                 sum += p.snr();
@@ -102,16 +102,33 @@ public final class SatelliteTracker {
                 n++;
             }
             if (!Double.isNaN(p.elevation())) {
-                first = first == null ? p : first;
-                last = p;
+                positions.add(p);
             }
         }
-        Trend trend = Trend.UNKNOWN;
-        if (first != null && Duration.between(first.time(), last.time()).compareTo(TREND_SPAN) >= 0) {
-            double diff = last.elevation() - first.elevation();
-            trend = diff >= TREND_DEGREES ? Trend.RISING : diff <= -TREND_DEGREES ? Trend.SETTING : Trend.STEADY;
+        return new Stats(trend(positions), n == 0 ? Double.NaN : sum / n, min);
+    }
+
+    /**
+     * Direction over the last {@link #TREND_SPAN}, not over the whole window: a satellite that passed its highest
+     * point a few minutes ago is setting now, even if it is still higher than ten minutes ago.
+     */
+    private static Trend trend(List<Point> positions) {
+        if (positions.isEmpty()) {
+            return Trend.UNKNOWN;
         }
-        return new Stats(trend, n == 0 ? Double.NaN : sum / n, min);
+        Point last = positions.getLast();
+        Instant limit = last.time().minus(TREND_SPAN);
+        Point reference = null;
+        for (Point p : positions) {
+            if (!p.time().isAfter(limit)) {
+                reference = p;
+            }
+        }
+        if (reference == null) {
+            return Trend.UNKNOWN;
+        }
+        double diff = last.elevation() - reference.elevation();
+        return diff >= TREND_DEGREES ? Trend.RISING : diff <= -TREND_DEGREES ? Trend.SETTING : Trend.STEADY;
     }
 
     /**

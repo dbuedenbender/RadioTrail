@@ -121,6 +121,59 @@ public final class CellMath {
      * Distance from the timing advance (round trip halved); NaN if not reported.
      * GSM: bit periods of 3.69 µs = 553.5 m; LTE: steps of 16 Ts = 78.12 m; NR: nanoseconds.
      */
+    /**
+     * The cell with placeholder and out-of-range values replaced by null. Modems report e.g. 0x0FFFFFFF as cell ID,
+     * 65535 as area code or a maximum timing advance for neighbor cells and without registration.
+     */
+    public static Cell plausible(Cell c) {
+        return new Cell(c.serving(), c.technology(), c.providerId(), identity(c.cellId()),
+                c.areaCode() == null || identity(c.areaCode().longValue()) == null || c.areaCode() == 0xFFFE ? null
+                        : c.areaCode(),
+                physicalId(c.technology(), c.physicalId()),
+                c.channel() == null || c.channel() < 0 || identity(c.channel().longValue()) == null ? null : c.channel(),
+                within(c.signalDbm(), -160, -20), within(c.qualityDb(), -43, 20), within(c.snrDb(), -50, 50),
+                timingAdvance(c.technology(), c.timingAdvance()), c.latitude(), c.longitude());
+    }
+
+    /** All bits set (16, 24, 28, 32 or 36 bits) or negative: no identity. */
+    private static Long identity(Long id) {
+        if (id == null || id < 0) {
+            return null;
+        }
+        for (int bits : new int[] {16, 24, 28, 31, 32, 36}) {
+            if (id == (1L << bits) - 1) {
+                return null;
+            }
+        }
+        return id;
+    }
+
+    private static Integer physicalId(String technology, Integer id) {
+        int max = switch (technology) {
+            case Cell.LTE -> 503;
+            case Cell.NR -> 1007;
+            case Cell.UMTS -> 511;
+            case Cell.TDSCDMA -> 127;
+            default -> Integer.MAX_VALUE - 1;
+        };
+        return id == null || id < 0 || id > max ? null : id;
+    }
+
+    /** Largest timing advance per 3GPP (GSM 63, LTE 1282, NR 3846); above that the value is a placeholder. */
+    private static Integer timingAdvance(String technology, Integer ta) {
+        int max = switch (technology) {
+            case Cell.GSM -> 63;
+            case Cell.LTE -> 1282;
+            case Cell.NR -> 3846;
+            default -> -1;
+        };
+        return ta == null || ta < 0 || ta > max ? null : ta;
+    }
+
+    private static Double within(Double value, double min, double max) {
+        return value == null || Double.isNaN(value) || value < min || value > max ? null : value;
+    }
+
     public static double timingAdvanceMeters(String technology, Integer ta) {
         if (ta == null || ta < 0) {
             return Double.NaN;

@@ -32,6 +32,17 @@ class SatelliteTrackerTest {
         assertEquals(Trend.STEADY, tracker.stats().get(7).trend());
     }
 
+    /** Past its highest point the satellite is setting, although it is still higher than ten minutes ago. */
+    @Test
+    void trendFollowsTheLastTwoMinutesAroundTheHighestPoint() {
+        SatelliteTracker tracker = new SatelliteTracker();
+        double[] elevations = {70, 74, 77, 78, 77, 75, 73};
+        for (int i = 0; i < elevations.length; i++) {
+            tracker.add(START.plusSeconds(60L * i), List.of(sat(5, elevations[i], 100, 30)));
+        }
+        assertEquals(Trend.SETTING, tracker.stats().get(5).trend());
+    }
+
     @Test
     void snrStatisticsIgnoreSamplesWithoutSignal() {
         SatelliteTracker tracker = new SatelliteTracker();

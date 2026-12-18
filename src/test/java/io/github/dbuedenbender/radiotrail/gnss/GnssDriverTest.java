@@ -131,6 +131,15 @@ class GnssDriverTest {
         assertEquals(0.0, s.snr());
     }
 
+    /** The driver reports 0/0 also for satellites it already receives (seen with G29, SNR 25). */
+    @Test
+    void zeroElevationAndAzimuthIsNoPositionEvenWithSignal() {
+        assertFalse(new Satellite(29, Satellite.GPS, false, 0, 0, 25).hasPosition());
+        assertFalse(new Satellite(29, Satellite.GPS, false, 0, 0, 0).hasPosition());
+        assertTrue(new Satellite(29, Satellite.GPS, false, 0, 1, 25).hasPosition(), "on the horizon in the north-east");
+        assertTrue(new Satellite(29, Satellite.GPS, false, 5, 0, 25).hasPosition(), "low in the north");
+    }
+
     @Test
     void otherEventsAreIgnored() {
         ByteBuffer b = event(0x7);

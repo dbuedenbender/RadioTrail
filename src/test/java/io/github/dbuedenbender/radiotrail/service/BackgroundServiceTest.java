@@ -15,19 +15,30 @@ class BackgroundServiceTest {
     /** Throws in the first passes and returns "ok" afterwards. */
     private static final class Flaky extends BackgroundService<String, String> {
 
-        private final int failures;
-        private final boolean error;
+        private final List<String> messages;
+        private final List<String> logged = new CopyOnWriteArrayList<>();
         private final AtomicInteger runs = new AtomicInteger();
         private final CountDownLatch ok = new CountDownLatch(1);
+        private final boolean error;
 
         Flaky(int failures) {
             this(failures, false);
         }
 
         Flaky(int failures, boolean error) {
+            this(java.util.Collections.nCopies(failures, "kaputt"), error);
+        }
+
+        /** One failure per message, in this order. */
+        Flaky(List<String> messages, boolean error) {
             super("test-service", 10);
-            this.failures = failures;
+            this.messages = messages;
             this.error = error;
+        }
+
+        @Override
+        protected void logFailure(String message, Throwable e) {
+            logged.add(BackgroundService.describe(e));
         }
 
         @Override
@@ -37,11 +48,12 @@ class BackgroundServiceTest {
 
         @Override
         protected void work() throws InterruptedException {
-            if (runs.incrementAndGet() <= failures) {
+            int run = runs.incrementAndGet();
+            if (run <= messages.size()) {
                 if (error) {
                     throw new StackOverflowError();
                 }
-                throw new IllegalStateException("kaputt");
+                throw new IllegalStateException(messages.get(run - 1));
             }
             publish("ok");
             ok.countDown();
@@ -95,6 +107,22 @@ class BackgroundServiceTest {
         try {
             assertTrue(service.ok.await(5, TimeUnit.SECONDS), "service runs again after the error");
             assertEquals(List.of("Fehler: StackOverflowError", "ok"), results);
+        } finally {
+            service.stop();
+        }
+    }
+
+    /** A failure that repeats on every retry would otherwise fill the log every 10 s. */
+    @Test
+    void sameFailureIsLoggedOnce() throws Exception {
+        Flaky service = new Flaky(List.of("no adapter", "no adapter", "no adapter", "access denied", "no adapter"), false);
+        List<String> results = new CopyOnWriteArrayList<>();
+        service.addListener(results::add);
+        service.start();
+        try {
+            assertTrue(service.ok.await(5, TimeUnit.SECONDS));
+            assertEquals(List.of("no adapter", "access denied", "no adapter"), service.logged);
+            assertEquals(6, results.size(), "every failure is still shown");
         } finally {
             service.stop();
         }

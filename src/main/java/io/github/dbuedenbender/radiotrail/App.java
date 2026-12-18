@@ -1,6 +1,7 @@
 package io.github.dbuedenbender.radiotrail;
 
 import io.github.dbuedenbender.radiotrail.admin.Elevation;
+import io.github.dbuedenbender.radiotrail.admin.RestartArguments;
 import io.github.dbuedenbender.radiotrail.admin.SessionStore;
 import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothScanner;
 import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothService;
@@ -82,22 +83,11 @@ public class App extends Application {
             }
         });
         // After the restart with admin rights: restore the saved measurement data and open the requested view
-        String startView = "overview";
-        Path restoreFile = null;
-        String restoreSha256 = null;
-        for (String arg : getParameters().getRaw()) {
-            if (arg.startsWith("--restore=")) {
-                restoreFile = Path.of(arg.substring("--restore=".length()));
-            } else if (arg.startsWith("--restore-sha256=")) {
-                restoreSha256 = arg.substring("--restore-sha256=".length());
-            } else if (arg.equals("--view=satellites")) {
-                startView = "satellites";
-            }
+        RestartArguments arguments = RestartArguments.parse(getParameters().getRaw());
+        if (arguments.restoreFile() != null) {
+            restoreSession(arguments.restoreFile(), arguments.restoreSha256());
         }
-        if (restoreFile != null) {
-            restoreSession(restoreFile, restoreSha256);
-        }
-        setRoot(startView);
+        setRoot("satellites".equals(arguments.view()) ? "satellites" : "overview");
         stage.setScene(scene);
         stage.setTitle(I18n.t("app.title"));
         var icon = App.class.getResource("icon.png");

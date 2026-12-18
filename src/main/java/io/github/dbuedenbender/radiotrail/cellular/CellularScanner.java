@@ -195,7 +195,7 @@ public final class CellularScanner implements CellSource {
     }
 
     private static void add(List<Cell> cells, ComPtr owner, int slot, Function<ComPtr, Cell> reader) {
-        WinRt.forEach(owner, slot, c -> cells.add(reader.apply(c)));
+        WinRt.forEach(owner, slot, c -> cells.add(CellMath.plausible(reader.apply(c))));
     }
 
     // Slots per cell type according to the IMobileBroadbandCell* interfaces
