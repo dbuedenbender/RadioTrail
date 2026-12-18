@@ -2,6 +2,7 @@ package io.github.dbuedenbender.radiotrail.cellular;
 
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.winrt.WinRt;
+import io.github.dbuedenbender.radiotrail.winrt.WinRtScope;
 import io.github.dbuedenbender.radiotrail.winrt.ComPtr;
 
 import com.sun.jna.platform.win32.Guid.IID;
@@ -58,17 +59,15 @@ public final class CellularScanner implements CellSource {
     private static final long CELLS_TIMEOUT_MS = 8_000;
     private static final int CELLS_BACKOFF_CYCLES = 6;
 
-    private final boolean uninitialize;
+    private final WinRtScope winrt;
     private final ComPtr statics;
     private int skipCells;
 
     public CellularScanner() {
-        uninitialize = WinRt.initialize();
+        winrt = WinRtScope.open();
         statics = WinRt.factory(CLASS_MODEM, IID_IModemStatics);
         if (statics == null) {
-            if (uninitialize) {
-                WinRt.uninitialize();
-            }
+            winrt.close();
             throw new IllegalStateException("MobileBroadbandModem statics not available");
         }
     }
@@ -259,8 +258,6 @@ public final class CellularScanner implements CellSource {
     @Override
     public void close() {
         statics.Release();
-        if (uninitialize) {
-            WinRt.uninitialize();
-        }
+        winrt.close();
     }
 }

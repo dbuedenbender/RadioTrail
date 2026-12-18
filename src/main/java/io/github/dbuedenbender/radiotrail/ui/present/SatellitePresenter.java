@@ -150,13 +150,13 @@ public final class SatellitePresenter {
     public static String shortName(Satellite s) {
         int id = s.id();
         return switch (s.constellation()) {
-            case Satellite.GPS -> String.format("G%02d", id);
-            case Satellite.GLONASS -> String.format("R%02d", id - 64);
-            case Satellite.GALILEO -> String.format("E%02d", id - 300);
-            case Satellite.BEIDOU -> String.format("C%02d", id > 400 ? id - 400 : id - 200);
-            case Satellite.QZSS -> String.format("J%02d", id - 192);
-            case Satellite.SBAS -> String.format("S%02d", id < 100 ? id + 87 - 100 : id >= 500 ? id - 500 : id - 100);
-            case Satellite.NAVIC -> String.format("I%02d", id - 500);
+            case Satellite.GPS -> I18n.format("G%02d", id);
+            case Satellite.GLONASS -> I18n.format("R%02d", id - 64);
+            case Satellite.GALILEO -> I18n.format("E%02d", id - 300);
+            case Satellite.BEIDOU -> I18n.format("C%02d", id > 400 ? id - 400 : id - 200);
+            case Satellite.QZSS -> I18n.format("J%02d", id - 192);
+            case Satellite.SBAS -> I18n.format("S%02d", id < 100 ? id + 87 - 100 : id >= 500 ? id - 500 : id - 100);
+            case Satellite.NAVIC -> I18n.format("I%02d", id - 500);
             default -> "#" + id;
         };
     }

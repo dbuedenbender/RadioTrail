@@ -28,6 +28,14 @@ public final class TileServer implements AutoCloseable {
 
     /** Result for a tile. */
     public record Result(Origin origin, byte[] data) {
+        public Result {
+            data = data == null ? null : data.clone();
+        }
+
+        @Override
+        public byte[] data() {
+            return data == null ? null : data.clone();
+        }
     }
 
     static final Duration BACKOFF = Duration.ofSeconds(15);
@@ -126,15 +134,16 @@ public final class TileServer implements AutoCloseable {
             }
             Result result = serve(tile);
             exchange.getResponseHeaders().add("X-Tile-Origin", result.origin().name());
-            if (result.data() == null) {
+            byte[] data = result.data();
+            if (data == null) {
                 exchange.sendResponseHeaders(404, -1);
                 return;
             }
-            exchange.getResponseHeaders().add("Content-Type", contentType(result.data()));
+            exchange.getResponseHeaders().add("Content-Type", contentType(data));
             exchange.getResponseHeaders().add("Cache-Control", "max-age=3600");
-            exchange.sendResponseHeaders(200, result.data().length);
+            exchange.sendResponseHeaders(200, data.length);
             try (OutputStream out = exchange.getResponseBody()) {
-                out.write(result.data());
+                out.write(data);
             }
         }
     }

@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.bluetooth;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
 import java.util.LinkedHashMap;
@@ -104,11 +106,11 @@ final class Readings {
                 if (d.length >= 14 && d[1] == 0) {
                     int mv = u16be(d, 2);
                     if (mv != 0) {
-                        put("ble.read.voltage", String.format("%.3f V", mv / 1000.0));
+                        put("ble.read.voltage", I18n.format("%.3f V", mv / 1000.0));
                     }
                     int raw = (short) u16be(d, 4);
                     if (raw != (short) 0x8000) {
-                        put("ble.read.temperature", String.format("%.1f °C", raw / 256.0));
+                        put("ble.read.temperature", I18n.format("%.1f °C", raw / 256.0));
                     }
                     put("ble.read.packets", Long.toString(u32be(d, 6)));
                     put("ble.read.uptime", uptime(u32be(d, 10) / 10));
@@ -142,28 +144,28 @@ final class Readings {
             put("ble.read.format", "Ruuvi RAWv2");
             int t = (short) u16be(d, 1);
             if (t != (short) 0x8000) {
-                put("ble.read.temperature", String.format("%.2f °C", t * 0.005));
+                put("ble.read.temperature", I18n.format("%.2f °C", t * 0.005));
             }
             int h = u16be(d, 3);
             if (h != 0xFFFF) {
-                put("ble.read.humidity", String.format("%.1f %%", h * 0.0025));
+                put("ble.read.humidity", I18n.format("%.1f %%", h * 0.0025));
             }
             int p = u16be(d, 5);
             if (p != 0xFFFF) {
-                put("ble.read.pressure", String.format("%.1f hPa", (p + 50_000) / 100.0));
+                put("ble.read.pressure", I18n.format("%.1f hPa", (p + 50_000) / 100.0));
             }
             int power = u16be(d, 13);
             if ((power >> 5) != 0x7FF) {
-                put("ble.read.voltage", String.format("%.3f V", ((power >> 5) + 1600) / 1000.0));
+                put("ble.read.voltage", I18n.format("%.3f V", ((power >> 5) + 1600) / 1000.0));
             }
         } else if (d.length >= 14 && d[0] == 3) { // RAWv1
             put("ble.read.format", "Ruuvi RAWv1");
-            put("ble.read.humidity", String.format("%.1f %%", (d[1] & 0xFF) * 0.5));
+            put("ble.read.humidity", I18n.format("%.1f %%", (d[1] & 0xFF) * 0.5));
             int whole = d[2] & 0x7F;
             double temperature = whole + (d[3] & 0xFF) / 100.0;
-            put("ble.read.temperature", String.format("%.2f °C", (d[2] & 0x80) != 0 ? -temperature : temperature));
-            put("ble.read.pressure", String.format("%.1f hPa", (u16be(d, 4) + 50_000) / 100.0));
-            put("ble.read.voltage", String.format("%.3f V", u16be(d, 12) / 1000.0));
+            put("ble.read.temperature", I18n.format("%.2f °C", (d[2] & 0x80) != 0 ? -temperature : temperature));
+            put("ble.read.pressure", I18n.format("%.1f hPa", (u16be(d, 4) + 50_000) / 100.0));
+            put("ble.read.voltage", I18n.format("%.3f V", u16be(d, 12) / 1000.0));
         }
     }
 
@@ -206,31 +208,31 @@ final class Readings {
     private void bthomeObject(int id, byte[] d, int p) {
         switch (id) {
             case 0x01 -> put("ble.read.battery", (d[p] & 0xFF) + " %");
-            case 0x02 -> put("ble.read.temperature", String.format("%.2f °C", (short) u16le(d, p) / 100.0));
-            case 0x45 -> put("ble.read.temperature", String.format("%.1f °C", (short) u16le(d, p) / 10.0));
-            case 0x03 -> put("ble.read.humidity", String.format("%.2f %%", u16le(d, p) / 100.0));
+            case 0x02 -> put("ble.read.temperature", I18n.format("%.2f °C", (short) u16le(d, p) / 100.0));
+            case 0x45 -> put("ble.read.temperature", I18n.format("%.1f °C", (short) u16le(d, p) / 10.0));
+            case 0x03 -> put("ble.read.humidity", I18n.format("%.2f %%", u16le(d, p) / 100.0));
             case 0x2E -> put("ble.read.humidity", (d[p] & 0xFF) + " %");
-            case 0x04 -> put("ble.read.pressure", String.format("%.2f hPa", u24le(d, p) / 100.0));
-            case 0x05 -> put("ble.read.illuminance", String.format("%.0f lx", u24le(d, p) / 100.0));
-            case 0x08 -> put("ble.read.dewPoint", String.format("%.2f °C", (short) u16le(d, p) / 100.0));
-            case 0x0C -> put("ble.read.voltage", String.format("%.3f V", u16le(d, p) / 1000.0));
+            case 0x04 -> put("ble.read.pressure", I18n.format("%.2f hPa", u24le(d, p) / 100.0));
+            case 0x05 -> put("ble.read.illuminance", I18n.format("%.0f lx", u24le(d, p) / 100.0));
+            case 0x08 -> put("ble.read.dewPoint", I18n.format("%.2f °C", (short) u16le(d, p) / 100.0));
+            case 0x0C -> put("ble.read.voltage", I18n.format("%.3f V", u16le(d, p) / 1000.0));
             case 0x12 -> put("ble.read.co2", u16le(d, p) + " ppm");
             case 0x13 -> put("ble.read.voc", u16le(d, p) + " µg/m³");
             case 0x0D -> put("ble.read.pm25", u16le(d, p) + " µg/m³");
             case 0x0E -> put("ble.read.pm10", u16le(d, p) + " µg/m³");
-            case 0x14 -> put("ble.read.moisture", String.format("%.2f %%", u16le(d, p) / 100.0));
+            case 0x14 -> put("ble.read.moisture", I18n.format("%.2f %%", u16le(d, p) / 100.0));
             case 0x2F -> put("ble.read.moisture", (d[p] & 0xFF) + " %");
             case 0x2D -> put("ble.read.window", Text.of(d[p] != 0 ? "ble.read.open" : "ble.read.closed"));
             case 0x57 -> put("ble.read.temperature", d[p] + " °C");
-            case 0x58 -> put("ble.read.temperature", String.format("%.1f °C", d[p] * 0.35));
-            case 0x4A -> put("ble.read.voltage", String.format("%.1f V", u16le(d, p) / 10.0));
-            case 0x0A -> put("ble.read.energy", String.format("%.3f kWh", u24le(d, p) / 1000.0));
-            case 0x4D -> put("ble.read.energy", String.format("%.3f kWh", u32le(d, p) / 1000.0));
-            case 0x0B -> put("ble.read.power", String.format("%.2f W", u24le(d, p) / 100.0));
-            case 0x5C -> put("ble.read.power", String.format("%.2f W", (int) u32le(d, p) / 100.0));
-            case 0x43 -> put("ble.read.current", String.format("%.3f A", u16le(d, p) / 1000.0));
-            case 0x5D -> put("ble.read.current", String.format("%.3f A", (short) u16le(d, p) / 1000.0));
-            case 0x46 -> put("ble.read.uvIndex", String.format("%.1f", (d[p] & 0xFF) / 10.0));
+            case 0x58 -> put("ble.read.temperature", I18n.format("%.1f °C", d[p] * 0.35));
+            case 0x4A -> put("ble.read.voltage", I18n.format("%.1f V", u16le(d, p) / 10.0));
+            case 0x0A -> put("ble.read.energy", I18n.format("%.3f kWh", u24le(d, p) / 1000.0));
+            case 0x4D -> put("ble.read.energy", I18n.format("%.3f kWh", u32le(d, p) / 1000.0));
+            case 0x0B -> put("ble.read.power", I18n.format("%.2f W", u24le(d, p) / 100.0));
+            case 0x5C -> put("ble.read.power", I18n.format("%.2f W", (int) u32le(d, p) / 100.0));
+            case 0x43 -> put("ble.read.current", I18n.format("%.3f A", u16le(d, p) / 1000.0));
+            case 0x5D -> put("ble.read.current", I18n.format("%.3f A", (short) u16le(d, p) / 1000.0));
+            case 0x46 -> put("ble.read.uvIndex", I18n.format("%.1f", (d[p] & 0xFF) / 10.0));
             case 0x1A -> put("ble.read.door", Text.of(d[p] != 0 ? "ble.read.open" : "ble.read.closed"));
             case 0x11 -> put("ble.read.opening", Text.of(d[p] != 0 ? "ble.read.open" : "ble.read.closed"));
             case 0x21 -> put("ble.read.motion", Text.of(d[p] != 0 ? "common.yes" : "common.no"));
@@ -244,16 +246,16 @@ final class Readings {
     private void xiaomiCustom(byte[] d) {
         if (d.length == 13) { // ATC1441, big endian
             put("ble.read.format", "ATC1441");
-            put("ble.read.temperature", String.format("%.1f °C", (short) u16be(d, 6) / 10.0));
+            put("ble.read.temperature", I18n.format("%.1f °C", (short) u16be(d, 6) / 10.0));
             put("ble.read.humidity", (d[8] & 0xFF) + " %");
             put("ble.read.battery", (d[9] & 0xFF) + " %");
-            put("ble.read.voltage", String.format("%.3f V", u16be(d, 10) / 1000.0));
+            put("ble.read.voltage", I18n.format("%.3f V", u16be(d, 10) / 1000.0));
         } else if (d.length == 15) { // pvvx, little endian
             put("ble.read.format", "pvvx");
-            put("ble.read.temperature", String.format("%.2f °C", (short) u16le(d, 6) / 100.0));
-            put("ble.read.humidity", String.format("%.2f %%", u16le(d, 8) / 100.0));
+            put("ble.read.temperature", I18n.format("%.2f °C", (short) u16le(d, 6) / 100.0));
+            put("ble.read.humidity", I18n.format("%.2f %%", u16le(d, 8) / 100.0));
             put("ble.read.battery", (d[12] & 0xFF) + " %");
-            put("ble.read.voltage", String.format("%.3f V", u16le(d, 10) / 1000.0));
+            put("ble.read.voltage", I18n.format("%.3f V", u16le(d, 10) / 1000.0));
         }
     }
 
@@ -274,7 +276,7 @@ final class Readings {
     private static String hex(byte[] d, int p, int n) {
         StringBuilder sb = new StringBuilder(2 * n);
         for (int i = 0; i < n; i++) {
-            sb.append(String.format("%02X", d[p + i] & 0xFF));
+            sb.append(I18n.format("%02X", d[p + i] & 0xFF));
         }
         return sb.toString();
     }

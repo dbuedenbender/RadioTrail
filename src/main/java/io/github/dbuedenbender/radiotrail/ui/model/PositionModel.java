@@ -71,10 +71,6 @@ public final class PositionModel {
         }
     }
 
-    public GeoPositionService service() {
-        return service;
-    }
-
     /** Resets distance, track and measurement points. */
     public void resetTrack() {
         service.resetTrack();

@@ -23,6 +23,11 @@
     <Match>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+    <!-- FXML action handlers are called by JavaFX through reflection, not from Java code. -->
+    <Match>
+        <Annotation name="javafx.fxml.FXML"/>
+        <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
+    </Match>
     <!-- I18n.bundle() hands the shared ResourceBundle to FXMLLoader; it is read-only for callers. -->
     <Match>
         <Class name="io.github.dbuedenbender.radiotrail.i18n.I18n"/>

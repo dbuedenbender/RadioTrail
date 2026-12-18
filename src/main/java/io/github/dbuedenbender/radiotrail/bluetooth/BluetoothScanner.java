@@ -1,9 +1,12 @@
 package io.github.dbuedenbender.radiotrail.bluetooth;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 import io.github.dbuedenbender.radiotrail.winrt.ComPtr;
 import io.github.dbuedenbender.radiotrail.winrt.WinRt;
+import io.github.dbuedenbender.radiotrail.winrt.WinRtScope;
 
 import com.sun.jna.Callback;
 import com.sun.jna.CallbackReference;
@@ -84,7 +87,7 @@ public final class BluetoothScanner implements BleSource {
     static final int RSSI_UNKNOWN = -127;
 
     private final ComPtr watcher;
-    private final boolean uninitialize;
+    private final WinRtScope winrt;
     private final long receivedToken;
     private final Map<Long, Entry> entries = new ConcurrentHashMap<>();
     private final Listener listener;
@@ -99,13 +102,11 @@ public final class BluetoothScanner implements BleSource {
     public BluetoothScanner(Listener listener) {
         this.listener = listener;
         Diagnostics.log("BLE: activating advertisement watcher");
-        uninitialize = WinRt.initialize();
+        winrt = WinRtScope.open();
         try {
             watcher = WinRt.activate(CLASS_WATCHER, IID_IWatcher);
         } catch (RuntimeException | LinkageError e) {
-            if (uninitialize) {
-                WinRt.uninitialize();
-            }
+            winrt.close();
             throw e;
         }
         Diagnostics.log("BLE: advertisement watcher activated");
@@ -148,10 +149,8 @@ public final class BluetoothScanner implements BleSource {
         int hr = watcher.call(WATCHER_ADD_RECEIVED, handlerObject, token).intValue();
         if (hr < 0) {
             watcher.Release();
-            if (uninitialize) {
-                WinRt.uninitialize();
-            }
-            throw new IllegalStateException(String.format("add_Received (0x%08X)", hr));
+            winrt.close();
+            throw new IllegalStateException(I18n.format("add_Received (0x%08X)", hr));
         }
         receivedToken = token.getValue();
         Diagnostics.log("BLE: starting advertisement watcher");
@@ -251,7 +250,7 @@ public final class BluetoothScanner implements BleSource {
     static String mac(long address) {
         StringJoiner joiner = new StringJoiner(":");
         for (int shift = 40; shift >= 0; shift -= 8) {
-            joiner.add(String.format("%02X", (address >> shift) & 0xFF));
+            joiner.add(I18n.format("%02X", (address >> shift) & 0xFF));
         }
         return joiner.toString();
     }
@@ -280,9 +279,7 @@ public final class BluetoothScanner implements BleSource {
         watcher.call(WATCHER_REMOVE_RECEIVED, receivedToken);
         watcher.call(WATCHER_STOP);
         watcher.Release();
-        if (uninitialize) {
-            WinRt.uninitialize();
-        }
+        winrt.close();
         Diagnostics.log("BLE: advertisement watcher stopped");
     }
 

@@ -113,12 +113,13 @@ public class SatelliteController implements ViewLifecycle {
         skyHolder.getChildren().setAll(skyPlot);
         barsScroll.setContent(snrBars);
         showBars(List.of());
-        elevateButton.setVisible(!gnss.service().isElevated());
-        elevateButton.setManaged(!gnss.service().isElevated());
+        boolean elevated = gnss.query(GnssService::isElevated);
+        elevateButton.setVisible(!elevated);
+        elevateButton.setManaged(!elevated);
         hintLabel.visibleProperty().bind(hintLabel.textProperty().isNotEmpty());
         hintLabel.managedProperty().bind(hintLabel.visibleProperty());
         TableColumn<Satellite, Double> snrColumn = Tables.styled("col.gnss.snr", Satellite::snr, 105,
-                v -> v <= 0 ? "–" : String.format("%.0f", v), (s, v) -> v <= 0 ? null : Styles.snrColor(v));
+                v -> v <= 0 ? "–" : I18n.format("%.0f", v), (s, v) -> v <= 0 ? null : Styles.snrColor(v));
         satelliteTable.getColumns().setAll(List.of(
                 Tables.column("col.gnss.name", SatellitePresenter::shortName, 70),
                 Tables.column("col.gnss.id", Satellite::id, 60),
@@ -150,7 +151,7 @@ public class SatelliteController implements ViewLifecycle {
 
     /** SNR column for mean and minimum values: NaN = no signal in the period. */
     private static <S> TableColumn<S, Double> snrColumn(String key, Function<S, Double> value) {
-        return Tables.styled(key, value, 105, v -> Double.isNaN(v) ? "–" : String.format("%.0f", v),
+        return Tables.styled(key, value, 105, v -> Double.isNaN(v) ? "–" : I18n.format("%.0f", v),
                 (row, v) -> Double.isNaN(v) ? null : Styles.snrColor(v));
     }
 
@@ -176,12 +177,12 @@ public class SatelliteController implements ViewLifecycle {
 
     @FXML
     private void toggleMask() {
-        skyPlot.showMask(maskToggle.isSelected() ? gnss.service().tracker().mask() : null);
+        skyPlot.showMask(maskToggle.isSelected() ? gnss.query(service -> service.tracker().mask()) : null);
     }
 
     @FXML
     private void resetMask() {
-        gnss.service().tracker().resetMask();
+        gnss.command(service -> service.tracker().resetMask());
         toggleMask();
     }
 
@@ -202,13 +203,13 @@ public class SatelliteController implements ViewLifecycle {
     /** GNSS time next to the system time and the state of the NTP service; runs once per second. */
     private void showTime() {
         Instant system = Instant.now();
-        Instant gnssNow = gnss.service().clock().now(System.nanoTime());
-        Instant lastFix = gnss.service().clock().lastFix();
+        Instant gnssNow = gnss.query(service -> service.clock().now(System.nanoTime()));
+        Instant lastFix = gnss.query(service -> service.clock().lastFix());
         timeGrid.getChildren().clear();
         Ui.keyValueRow(timeGrid, "gnss.time.gnss", gnssNow == null ? I18n.t("gnss.time.none") : UTC_MILLIS.format(gnssNow));
         Ui.keyValueRow(timeGrid, "gnss.time.system", UTC_MILLIS.format(system));
         Ui.keyValueRow(timeGrid, "gnss.time.offset", gnssNow == null ? "–"
-                : String.format("%+d ms", Duration.between(gnssNow, system).toMillis()));
+                : I18n.format("%+d ms", Duration.between(gnssNow, system).toMillis()));
         Ui.keyValueRow(timeGrid, "gnss.time.lastFix", lastFix == null ? "–" : UTC_MILLIS.format(lastFix));
 
         SntpServer.Status status = timeServer.status();
@@ -247,7 +248,7 @@ public class SatelliteController implements ViewLifecycle {
 
     private void show(GnssSnapshot s) {
         if (s == null) {
-            boolean elevated = gnss.service().isElevated();
+            boolean elevated = gnss.query(GnssService::isElevated);
             statusLabel.setText(I18n.t(elevated ? "gnss.state.starting" : "gnss.state.notElevated"));
             String hint = elevated ? null : "gnss.hint.notElevated";
             hintLabel.setText(hint == null ? "" : I18n.t(hint));
@@ -267,7 +268,7 @@ public class SatelliteController implements ViewLifecycle {
             clearLiveViews();
             return;
         }
-        stats = gnss.service().tracker().stats();
+        stats = gnss.query(service -> service.tracker().stats());
         toggleMask();
         skyPlot.show(s.satellites());
         satelliteTable.getItems().setAll(s.satellites());
@@ -296,23 +297,23 @@ public class SatelliteController implements ViewLifecycle {
                 Integer.toString(s.satellites().size()), Long.toString(s.receivedCount()), Long.toString(s.usedCount())));
         row.accept("gnss.sum.systems", SatellitePresenter.systems(s.satellites()));
         row.accept("gnss.sum.topFour", Double.isNaN(s.topFourSnr()) ? "–"
-                : String.format("%.1f dB-Hz", s.topFourSnr()) + "  ·  " + I18n.t(SatellitePresenter.snrRating(s.topFourSnr())));
+                : I18n.format("%.1f dB-Hz", s.topFourSnr()) + "  ·  " + I18n.t(SatellitePresenter.snrRating(s.topFourSnr())));
         row.accept("gnss.sum.dop", I18n.t("gnss.sum.dopValue", dop(s.pdop()), dop(s.hdop()), dop(s.vdop())));
         row.accept("gnss.sum.fix", s.fixValid()
-                ? String.format("%.6f°, %.6f°", s.latitude(), s.longitude())
-                        + (Double.isNaN(s.accuracyMeters()) ? "" : String.format("  (± %.0f m)", s.accuracyMeters()))
+                ? I18n.format("%.6f°, %.6f°", s.latitude(), s.longitude())
+                        + (Double.isNaN(s.accuracyMeters()) ? "" : I18n.format("  (± %.0f m)", s.accuracyMeters()))
                 : I18n.t("gnss.sum.noFix"));
         FixDetails d = s.details();
         if (s.fixValid()) {
             row.accept("gnss.sum.altitude",
-                    Double.isNaN(d.altitude()) ? "–" : String.format("%.0f m", d.altitude()));
+                    Double.isNaN(d.altitude()) ? "–" : I18n.format("%.0f m", d.altitude()));
             row.accept("gnss.sum.motion",
-                    (Double.isNaN(d.speed()) ? "–" : String.format("%.1f m/s", d.speed())) + "  ·  "
-                            + (Double.isNaN(d.heading()) ? "–" : String.format("%.0f°", d.heading())));
+                    (Double.isNaN(d.speed()) ? "–" : I18n.format("%.1f m/s", d.speed())) + "  ·  "
+                            + (Double.isNaN(d.heading()) ? "–" : I18n.format("%.0f°", d.heading())));
             row.accept("gnss.sum.ellipse", Double.isNaN(d.errorMajor()) || Double.isNaN(d.errorMinor())
-                    ? "–" : I18n.t("gnss.sum.ellipseValue", String.format("%.0f", d.errorMajor()),
-                            String.format("%.0f", d.errorMinor()), Double.isNaN(d.errorAngle()) ? "–"
-                                    : String.format("%.0f", d.errorAngle())));
+                    ? "–" : I18n.t("gnss.sum.ellipseValue", I18n.format("%.0f", d.errorMajor()),
+                            I18n.format("%.0f", d.errorMinor()), Double.isNaN(d.errorAngle()) ? "–"
+                                    : I18n.format("%.0f", d.errorAngle())));
         }
         row.accept("gnss.sum.session", I18n.t(s.sessionType()));
         Ui.keyValueRows(summaryGrid, rows);
@@ -350,7 +351,7 @@ public class SatelliteController implements ViewLifecycle {
     }
 
     private static String dop(double value) {
-        return Double.isNaN(value) ? "–" : String.format("%.1f", value);
+        return Double.isNaN(value) ? "–" : I18n.format("%.1f", value);
     }
 
     /**

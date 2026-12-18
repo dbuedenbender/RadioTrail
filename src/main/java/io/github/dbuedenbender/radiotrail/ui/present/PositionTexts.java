@@ -27,12 +27,12 @@ public final class PositionTexts {
     /** Sensor value, otherwise calculated from the track. */
     public static String formatSpeed(Fix fix, Motion m) {
         if (fix != null && !Double.isNaN(fix.speedMps())) {
-            return I18n.t("primary.speedValue", String.format("%.1f", fix.speedMps() * 3.6), I18n.t("primary.sensor"));
+            return I18n.t("primary.speedValue", I18n.format("%.1f", fix.speedMps() * 3.6), I18n.t("primary.sensor"));
         }
         if (m == null || Double.isNaN(m.speedKmh())) {
             return "-";
         }
-        return I18n.t("primary.speedValue", String.format("%.1f", m.speedKmh()), I18n.t("primary.calculated"));
+        return I18n.t("primary.speedValue", I18n.format("%.1f", m.speedKmh()), I18n.t("primary.calculated"));
     }
 
     /** Sensor value, otherwise calculated from the track; with compass direction. */
@@ -48,14 +48,14 @@ public final class PositionTexts {
 
     private static String direction(double degrees, String origin) {
         String dir = I18n.t("dir." + ((int) Math.round(degrees / 45.0) % 8));
-        return I18n.t("primary.headingValue", String.format("%.0f", degrees), dir, origin);
+        return I18n.t("primary.headingValue", I18n.format("%.0f", degrees), dir, origin);
     }
 
     public static String formatDop(Fix fix) {
         if (fix == null || (Double.isNaN(fix.pdop()) && Double.isNaN(fix.hdop()) && Double.isNaN(fix.vdop()))) {
             return "-";
         }
-        String text = String.format("P %s / H %s / V %s", dop(fix.pdop()), dop(fix.hdop()), dop(fix.vdop()));
+        String text = I18n.format("P %s / H %s / V %s", dop(fix.pdop()), dop(fix.hdop()), dop(fix.vdop()));
         if (!Double.isNaN(fix.gdop())) {
             text += " / G " + dop(fix.gdop());
         }
@@ -71,7 +71,7 @@ public final class PositionTexts {
     }
 
     private static String dop(double value) {
-        return Double.isNaN(value) ? "-" : String.format("%.1f", value);
+        return Double.isNaN(value) ? "-" : I18n.format("%.1f", value);
     }
 
     public static String formatDistance(Motion m) {
@@ -79,7 +79,7 @@ public final class PositionTexts {
             return "-";
         }
         double d = m.distanceMeters();
-        return d < 1000 ? String.format("%.0f m", d) : String.format("%.2f km", d / 1000.0);
+        return d < 1000 ? I18n.format("%.0f m", d) : I18n.format("%.2f km", d / 1000.0);
     }
 
     public static String formatAltitude(Fix fix) {
@@ -88,9 +88,9 @@ public final class PositionTexts {
         }
         String reference = fix.altitudeReference() == null ? "-" : I18n.t(fix.altitudeReference().label());
         if (Double.isNaN(fix.altitudeErrorMeters())) {
-            return I18n.t("primary.altitudeValue", String.format("%.1f", fix.altitude()), reference);
+            return I18n.t("primary.altitudeValue", I18n.format("%.1f", fix.altitude()), reference);
         }
-        return I18n.t("primary.altitudeValueErr", String.format("%.1f", fix.altitude()),
-                String.format("%.0f", fix.altitudeErrorMeters()), reference);
+        return I18n.t("primary.altitudeValueErr", I18n.format("%.1f", fix.altitude()),
+                I18n.format("%.0f", fix.altitudeErrorMeters()), reference);
     }
 }

@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.wifi;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
 import com.sun.jna.Library;
@@ -252,7 +254,7 @@ public final class WifiScanner implements WifiSource {
     private static String mac(byte[] b) {
         StringJoiner joiner = new StringJoiner(":");
         for (byte x : b) {
-            joiner.add(String.format("%02X", x & 0xFF));
+            joiner.add(I18n.format("%02X", x & 0xFF));
         }
         return joiner.toString();
     }

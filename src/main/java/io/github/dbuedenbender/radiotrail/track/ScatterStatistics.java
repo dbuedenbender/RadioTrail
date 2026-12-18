@@ -14,6 +14,21 @@ import java.util.List;
 public record ScatterStatistics(int count, double meanLatitude, double meanLongitude,
         double cep50, double drms2, double maxRadius, double[] east, double[] north) {
 
+    public ScatterStatistics {
+        east = east.clone();
+        north = north.clone();
+    }
+
+    @Override
+    public double[] east() {
+        return east.clone();
+    }
+
+    @Override
+    public double[] north() {
+        return north.clone();
+    }
+
     private static final double METERS_PER_DEG_LAT = 110_540.0;
     private static final double METERS_PER_DEG_LON = 111_320.0;
 

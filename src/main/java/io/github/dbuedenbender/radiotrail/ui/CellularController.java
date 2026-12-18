@@ -67,7 +67,7 @@ public class CellularController implements ViewLifecycle {
                 Tables.column("col.cell.site", Cell::site, 105),
                 Tables.column("col.cell.area", Cell::areaCode, 75),
                 Tables.column("col.cell.pci", Cell::physicalId, 60),
-                Tables.styled("col.cell.signal", Cell::signalDbm, 95, v -> String.format("%.0f", v),
+                Tables.styled("col.cell.signal", Cell::signalDbm, 95, v -> I18n.format("%.0f", v),
                         (c, v) -> Styles.levelColor(CellularPresenter.ratingLevel(c))),
                 Tables.decimal("col.cell.quality", Cell::qualityDb, 80),
                 Tables.decimal("col.cell.snr", Cell::snrDb, 75),
@@ -104,7 +104,7 @@ public class CellularController implements ViewLifecycle {
         showNetwork(s.network(), s.servingCell());
         cellTable.getItems().setAll(s.cells());
         cellTable.sort();
-        summaryLabel.setText(CellularPresenter.summary(s, cellular.service().sightings().size()));
+        summaryLabel.setText(CellularPresenter.summary(s, cellular.query(service -> service.sightings().size())));
         showHistory();
     }
 
@@ -132,7 +132,7 @@ public class CellularController implements ViewLifecycle {
             return;
         }
         Ui.keyValueRow(networkGrid, "cell.net.state", CellularPresenter.registration(n.registrationState())
-                + (n.registrationError() != 0 ? I18n.t("cell.net.error", String.format("0x%08X", n.registrationError())) : ""));
+                + (n.registrationError() != 0 ? I18n.t("cell.net.error", I18n.format("0x%08X", n.registrationError())) : ""));
         String operator = n.providerName() != null ? n.providerName() : CellMath.operator(n.providerId());
         Ui.keyValueRow(networkGrid, "cell.net.operator", operator == null ? "–"
                 : n.providerId() != null ? operator + "  (" + n.providerId() + ")" : operator);
@@ -145,19 +145,19 @@ public class CellularController implements ViewLifecycle {
         Ui.keyValueRow(networkGrid, "cell.net.cell", I18n.t(CellularService.label(serving)));
         StringBuilder signal = new StringBuilder();
         if (serving.signalDbm() != null) {
-            signal.append(String.format("%.0f dBm (%s)", serving.signalDbm(), CellularPresenter.signalName(serving.technology())));
+            signal.append(I18n.format("%.0f dBm (%s)", serving.signalDbm(), CellularPresenter.signalName(serving.technology())));
         }
         if (serving.qualityDb() != null) {
-            signal.append(String.format("  ·  RSRQ %.1f dB", serving.qualityDb()));
+            signal.append(I18n.format("  ·  RSRQ %.1f dB", serving.qualityDb()));
         }
         if (serving.snrDb() != null) {
-            signal.append(String.format("  ·  SNR %.1f dB", serving.snrDb()));
+            signal.append(I18n.format("  ·  SNR %.1f dB", serving.snrDb()));
         }
         Ui.keyValueRow(networkGrid, "cell.net.signal", signal.length() == 0 ? "–"
                 : signal + "  ·  " + I18n.t(CellularPresenter.rating(serving)));
         if (!Double.isNaN(serving.distanceMeters())) {
             Ui.keyValueRow(networkGrid, "cell.net.distance", I18n.t("cell.net.distanceValue",
-                    String.format("%.0f", serving.distanceMeters())));
+                    I18n.format("%.0f", serving.distanceMeters())));
         }
     }
 
@@ -187,7 +187,7 @@ public class CellularController implements ViewLifecycle {
 
     @FXML
     private void refresh() {
-        cellular.service().refresh();
+        cellular.command(CellularService::refresh);
         statusLabel.setText(I18n.t("cell.refreshing"));
     }
 
@@ -204,7 +204,7 @@ public class CellularController implements ViewLifecycle {
 
     @FXML
     private void exportSightings() {
-        List<Sighting> sightings = cellular.service().sightings().all();
+        List<Sighting> sightings = cellular.query(service -> service.sightings().all());
         if (sightings.isEmpty()) {
             statusLabel.setText(I18n.t("cell.sightings.none"));
             return;

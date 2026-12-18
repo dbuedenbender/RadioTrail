@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.location;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
 import com.sun.jna.Callback;
@@ -288,7 +290,7 @@ public final class WinLocation implements LocationProvider {
     }
 
     private static String hex(int value) {
-        return String.format("0x%08X", value);
+        return I18n.format("0x%08X", value);
     }
 
     @Override

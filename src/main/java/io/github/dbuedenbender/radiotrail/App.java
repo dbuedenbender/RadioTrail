@@ -13,6 +13,7 @@ import io.github.dbuedenbender.radiotrail.gnss.WindowsSatelliteSource;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.location.WindowsLocation;
 import io.github.dbuedenbender.radiotrail.map.MapService;
+import io.github.dbuedenbender.radiotrail.service.ServiceHost;
 import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 import io.github.dbuedenbender.radiotrail.time.SntpServer;
 import io.github.dbuedenbender.radiotrail.track.GeoPositionService;
@@ -49,6 +50,7 @@ public class App extends Application {
     private GnssService gnss;
     private MapService maps;
     private SntpServer timeServer;
+    private ServiceHost services;
     private AppContext context;
 
     /** Created by JavaFX at startup. */
@@ -59,7 +61,7 @@ public class App extends Application {
     public void start(Stage stage) throws IOException {
         Diagnostics.log("Starting UI");
         createServices();
-        maps.start();
+        services.start("maps");
 
         Navigator navigator = new Navigator(stage, context);
         Scene scene = new Scene(navigator.loadShell(), 1180, 760);
@@ -86,11 +88,7 @@ public class App extends Application {
         stage.setMinWidth(980);
         stage.setMinHeight(640);
         stage.show();
-        position.start();
-        wifi.start();
-        bluetooth.start();
-        cellular.start();
-        gnss.start();
+        services.startAll();
         Diagnostics.log("UI and services started");
     }
 
@@ -103,6 +101,15 @@ public class App extends Application {
         gnss = new GnssService(WindowsSatelliteSource::new, Elevation.isElevated());
         maps = new MapService();
         timeServer = new SntpServer(gnss.clock());
+        // The NTP server is opt-in from the satellite page; only its stop is managed here.
+        services = new ServiceHost()
+                .register("maps", maps)
+                .register("time-server", () -> { }, timeServer::stop)
+                .register("position", position)
+                .register("wifi", wifi)
+                .register("bluetooth", bluetooth)
+                .register("cellular", cellular)
+                .register("gnss", gnss);
         position.setRadioContext(() -> radioContext(wifi.latest()));
         context = new AppContext(new PositionModel(position), new ServiceModel<>(wifi), new ServiceModel<>(bluetooth),
                 new ServiceModel<>(cellular), new ServiceModel<>(gnss), maps,
@@ -112,13 +119,7 @@ public class App extends Application {
     @Override
     public void stop() {
         Diagnostics.log("Stopping services");
-        position.stop();
-        wifi.stop();
-        bluetooth.stop();
-        cellular.stop();
-        gnss.stop();
-        maps.stop();
-        timeServer.stop();
+        services.stopAll();
     }
 
     /** Wi-Fi values for each sample: number of visible access points and RSSI of the connection. */

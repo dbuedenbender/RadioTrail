@@ -88,13 +88,13 @@ public final class Ui {
         }
         long seconds = d.getSeconds();
         if (seconds < 60) {
-            return I18n.t("fmt.seconds", String.format("%.1f", d.toMillis() / 1000.0));
+            return I18n.t("fmt.seconds", I18n.format("%.1f", d.toMillis() / 1000.0));
         }
         if (seconds < 3600) {
-            return I18n.t("fmt.minutes", Long.toString(seconds / 60), String.format("%02d", seconds % 60));
+            return I18n.t("fmt.minutes", Long.toString(seconds / 60), I18n.format("%02d", seconds % 60));
         }
-        return I18n.t("fmt.hours", Long.toString(seconds / 3600), String.format("%02d", seconds / 60 % 60),
-                String.format("%02d", seconds % 60));
+        return I18n.t("fmt.hours", Long.toString(seconds / 3600), I18n.format("%02d", seconds / 60 % 60),
+                I18n.format("%02d", seconds % 60));
     }
 
     /** Date/time in local time with the pattern from the translation (e.g. "fmt.dateTime"). */

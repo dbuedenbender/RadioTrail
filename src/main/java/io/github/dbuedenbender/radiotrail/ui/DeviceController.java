@@ -69,7 +69,7 @@ public class DeviceController implements ViewLifecycle {
         if (fix != null) {
             r.put("rt.source", fix.positionSource() == null ? I18n.t("rt.sourceUnknown") : I18n.t(fix.positionSource().label()));
             r.put("rt.lastFix", Ui.dateTime(fix.timestamp(), "fmt.dateTime"));
-            r.put("rt.accuracy", String.format("± %.0f m", fix.errorRadiusMeters()));
+            r.put("rt.accuracy", I18n.format("± %.0f m", fix.errorRadiusMeters()));
             if (!Double.isNaN(fix.pdop()) || !Double.isNaN(fix.hdop())) {
                 r.put("rt.dop", PositionTexts.formatDop(fix));
             }
@@ -84,7 +84,7 @@ public class DeviceController implements ViewLifecycle {
         if (!history.isEmpty()) {
             long satellite = history.stream().filter(s -> s.fix().positionSource() == PositionSource.SATELLITE).count();
             r.put("rt.satShare", I18n.t("rt.satShareValue",
-                    String.format("%.0f", 100.0 * satellite / history.size()), Integer.toString(history.size())));
+                    I18n.format("%.0f", 100.0 * satellite / history.size()), Integer.toString(history.size())));
         }
         runtime = r;
         fillGrid(runtimeGrid, r);

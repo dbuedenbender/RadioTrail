@@ -143,7 +143,7 @@ public class WifiController implements ViewLifecycle {
         Ui.keyValueRow(connectionGrid, "wifi.conn.signal",
                 (c.rssi() != null ? c.rssi() + " dBm  ·  " : "") + c.signalQuality() + " %");
         Ui.keyValueRow(connectionGrid, "wifi.conn.rate",
-                I18n.t("wifi.conn.rateValue", String.format("%.0f", c.rxMbps()), String.format("%.0f", c.txMbps())));
+                I18n.t("wifi.conn.rateValue", I18n.format("%.0f", c.rxMbps()), I18n.format("%.0f", c.txMbps())));
         Ui.keyValueRow(connectionGrid, "wifi.conn.security", I18n.t(c.security()));
     }
 
@@ -186,7 +186,7 @@ public class WifiController implements ViewLifecycle {
 
     @FXML
     private void scanNow() {
-        wifi.service().scanNow();
+        wifi.command(WifiService::scanNow);
         statusLabel.setText(I18n.t("wifi.scanStarted"));
     }
 

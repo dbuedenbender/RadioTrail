@@ -3,10 +3,10 @@ package io.github.dbuedenbender.radiotrail.bluetooth;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.winrt.ComPtr;
 import io.github.dbuedenbender.radiotrail.winrt.WinRt;
+import io.github.dbuedenbender.radiotrail.winrt.WinRtScope;
 
 import com.sun.jna.Memory;
 import com.sun.jna.platform.win32.Guid.IID;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -80,13 +80,13 @@ public final class GattReader {
     }
 
     public static GattInfo read(long address, boolean random) throws InterruptedException {
-        boolean uninitialize;
+        WinRtScope scope;
         try {
-            uninitialize = WinRt.initialize();
+            scope = WinRtScope.open();
         } catch (IllegalStateException e) {
             return failed(Text.of("ble.err.call", "RoInitialize", String.valueOf(e.getMessage())));
         }
-        try {
+        try (scope) {
             ComPtr statics = WinRt.factory(CLASS_DEVICE, IID_IDeviceStatics2);
             if (statics == null) {
                 return failed(Text.of("gatt.err.unavailable"));
@@ -107,10 +107,6 @@ public final class GattReader {
                 WinRt.close(device);
                 device.Release();
             }
-        } finally {
-            if (uninitialize) {
-                WinRt.uninitialize();
-            }
         }
     }
 
@@ -130,7 +126,7 @@ public final class GattReader {
             List<String> services = new ArrayList<>();
             try {
                 WinRt.forEach(result, SERVICES_RESULT_SERVICES, service -> {
-                    services.add(uuidName(WinRt.guid(service, SERVICE_UUID)));
+                    services.add(GattCodec.uuidName(WinRt.guid(service, SERVICE_UUID)));
                     WinRt.close(service);
                 });
             } finally {
@@ -141,7 +137,8 @@ public final class GattReader {
             for (Map.Entry<Integer, String> c : DEVICE_INFORMATION.entrySet()) {
                 byte[] value = readCharacteristic(device3, SERVICE_DEVICE_INFORMATION, c.getKey());
                 if (value != null && value.length > 0) {
-                    values.put(Text.of(c.getValue()), c.getKey() == 0x2A50 ? pnpId(value) : Text.literal(text(value)));
+                    values.put(Text.of(c.getValue()), c.getKey() == 0x2A50 ? GattCodec.pnpId(value)
+                            : Text.literal(GattCodec.text(value)));
                 }
             }
             byte[] battery = readCharacteristic(device3, SERVICE_BATTERY, 0x2A19);
@@ -253,53 +250,6 @@ public final class GattReader {
         guid.setShort(6, (short) 0x1000);
         guid.write(8, new byte[] {(byte) 0x80, 0x00, 0x00, (byte) 0x80, 0x5F, (byte) 0x9B, 0x34, (byte) 0xFB}, 0, 8);
         return guid;
-    }
-
-    /** Short name for standard UUIDs, otherwise the full UUID. */
-    static String uuidName(byte[] g) {
-        long data1 = (g[0] & 0xFFL) | (g[1] & 0xFFL) << 8 | (g[2] & 0xFFL) << 16 | (g[3] & 0xFFL) << 24;
-        int data2 = (g[4] & 0xFF) | (g[5] & 0xFF) << 8;
-        int data3 = (g[6] & 0xFF) | (g[7] & 0xFF) << 8;
-        byte[] base = {(byte) 0x80, 0x00, 0x00, (byte) 0x80, 0x5F, (byte) 0x9B, 0x34, (byte) 0xFB};
-        boolean standard = data1 <= 0xFFFF && data2 == 0 && data3 == 0x1000;
-        for (int i = 0; standard && i < 8; i++) {
-            standard = g[8 + i] == base[i];
-        }
-        if (standard) {
-            return Advertisement.uuid16((int) data1);
-        }
-        StringBuilder sb = new StringBuilder(String.format("%08x-%04x-%04x-", data1, data2, data3));
-        for (int i = 8; i < 16; i++) {
-            if (i == 10) {
-                sb.append('-');
-            }
-            sb.append(String.format("%02x", g[i] & 0xFF));
-        }
-        return sb.toString();
-    }
-
-    /** PnP ID (0x2A50): source, vendor ID, product ID, version. */
-    static Text pnpId(byte[] v) {
-        if (v.length < 7) {
-            return Text.literal(text(v));
-        }
-        int vendor = (v[1] & 0xFF) | (v[2] & 0xFF) << 8;
-        int product = (v[3] & 0xFF) | (v[4] & 0xFF) << 8;
-        int version = (v[5] & 0xFF) | (v[6] & 0xFF) << 8;
-        String vendorName = v[0] == 1 ? Advertisement.company(vendor) : String.format("USB 0x%04X", vendor);
-        return Text.of("gatt.pnpValue", vendorName, String.format("0x%04X", product), String.format("0x%04X", version));
-    }
-
-    private static String text(byte[] v) {
-        String s = new String(v, StandardCharsets.UTF_8).replace("\0", "").trim();
-        if (!s.isEmpty() && s.chars().allMatch(c -> c >= 0x20)) {
-            return s;
-        }
-        StringBuilder hex = new StringBuilder();
-        for (byte b : v) {
-            hex.append(String.format("%02X ", b & 0xFF));
-        }
-        return hex.toString().trim();
     }
 
     private static GattInfo failed(Text message) {

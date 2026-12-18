@@ -2,6 +2,8 @@ package io.github.dbuedenbender.radiotrail.track;
 
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.service.BackgroundService;
+import io.github.dbuedenbender.radiotrail.service.HistoryBuffer;
+import io.github.dbuedenbender.radiotrail.service.ManagedService;
 import io.github.dbuedenbender.radiotrail.location.Fix;
 import io.github.dbuedenbender.radiotrail.location.LocationProvider;
 import io.github.dbuedenbender.radiotrail.location.PositionSource;
@@ -9,9 +11,6 @@ import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
@@ -20,7 +19,7 @@ import java.util.function.Supplier;
  * Polls the location in a dedicated thread (COM is thread-bound), maintains the track and samples, and reports every
  * change to the listeners. No JavaFX: the listeners run in the service thread; all getters are thread-safe.
  */
-public final class GeoPositionService {
+public final class GeoPositionService implements ManagedService {
 
     /** Maximum number of stored samples (2 h at 1 Hz). */
     static final int MAX_HISTORY = 7200;
@@ -40,7 +39,7 @@ public final class GeoPositionService {
     /** Service thread only; the same failure is logged once, not on every retry. */
     private String loggedFailure;
     private final TrackCalculator trackCalculator = new TrackCalculator();
-    private final Deque<Sample> history = new ArrayDeque<>();
+    private final HistoryBuffer<Sample> history = new HistoryBuffer<>(MAX_HISTORY);
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
     private volatile Fix fix;
     /** Last fix that was new, for {@link #currentFix()}; null as soon as a read fails. */
@@ -143,9 +142,7 @@ public final class GeoPositionService {
 
     /** Samples since start or the last reset, oldest first. */
     public List<Sample> history() {
-        synchronized (history) {
-            return new ArrayList<>(history);
-        }
+        return history.snapshot();
     }
 
     /**
@@ -174,9 +171,7 @@ public final class GeoPositionService {
     /** Resets distance, track and samples. */
     public void resetTrack() {
         motion = trackCalculator.reset();
-        synchronized (history) {
-            history.clear();
-        }
+        history.clear();
         changed();
     }
 
@@ -279,12 +274,7 @@ public final class GeoPositionService {
     }
 
     private void addSample(Sample sample) {
-        synchronized (history) {
-            history.addLast(sample);
-            while (history.size() > MAX_HISTORY) {
-                history.removeFirst();
-            }
-        }
+        history.add(sample);
     }
 
     static Sample createSample(Fix current, Motion motion, RadioContext radio) {

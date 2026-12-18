@@ -1,9 +1,12 @@
 package io.github.dbuedenbender.radiotrail.location;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
 import io.github.dbuedenbender.radiotrail.winrt.ComPtr;
 import io.github.dbuedenbender.radiotrail.winrt.WinRt;
+import io.github.dbuedenbender.radiotrail.winrt.WinRtScope;
 import com.sun.jna.Memory;
 import com.sun.jna.platform.win32.COM.COMUtils;
 import com.sun.jna.platform.win32.Guid.IID;
@@ -63,17 +66,15 @@ public final class WinRtLocation implements LocationProvider {
     private static final int E_ACCESSDENIED = 0x80070005;
 
     private final ComPtr geolocator;
-    private final boolean uninitialize;
+    private final WinRtScope winrt;
     private volatile int lastError;
 
     public WinRtLocation() {
-        uninitialize = WinRt.initialize();
+        winrt = WinRtScope.open();
         try {
             geolocator = WinRt.activate(CLASS_GEOLOCATOR, IID_IGeolocator);
         } catch (RuntimeException | LinkageError e) {
-            if (uninitialize) {
-                WinRt.uninitialize();
-            }
+            winrt.close();
             throw e;
         }
         geolocator.call(GEOLOCATOR_SET_DESIRED_ACCURACY, 1); // PositionAccuracy.High
@@ -243,7 +244,7 @@ public final class WinRtLocation implements LocationProvider {
         int status = locationStatus();
         Text text = status >= 0 && status <= STATUS_NOT_AVAILABLE
                 ? Text.of("winrt.status." + status) : Text.of("winrt.status.other", Integer.toString(status));
-        return lastError != 0 ? Text.of("winrt.statusHr", text, String.format("0x%08X", lastError)) : text;
+        return lastError != 0 ? Text.of("winrt.statusHr", text, I18n.format("0x%08X", lastError)) : text;
     }
 
     @Override
@@ -266,8 +267,6 @@ public final class WinRtLocation implements LocationProvider {
     @Override
     public void close() {
         geolocator.Release();
-        if (uninitialize) {
-            WinRt.uninitialize();
-        }
+        winrt.close();
     }
 }

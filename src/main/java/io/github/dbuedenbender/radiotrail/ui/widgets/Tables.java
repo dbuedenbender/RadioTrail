@@ -28,7 +28,7 @@ public final class Tables {
 
     /** Decimal value with one decimal place in the number format of the language; sorts numerically. */
     public static <S> TableColumn<S, Double> decimal(String key, Function<S, Double> value, double width) {
-        return styled(key, value, width, v -> String.format("%.1f", v), null);
+        return styled(key, value, width, v -> I18n.format("%.1f", v), null);
     }
 
     /**

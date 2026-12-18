@@ -95,8 +95,8 @@ public class AnalysisController implements ViewLifecycle {
     private void refreshScatter(List<Sample> samples) {
         scatterPlot.setSamples(samples);
         scatterInfo.setText(Double.isNaN(scatterPlot.meanLatitude()) ? I18n.t("analysis.scatterTooFew")
-                : I18n.t("analysis.scatterInfo", String.format("%.7f", scatterPlot.meanLatitude()),
-                        String.format("%.7f", scatterPlot.meanLongitude())));
+                : I18n.t("analysis.scatterInfo", I18n.format("%.7f", scatterPlot.meanLatitude()),
+                        I18n.format("%.7f", scatterPlot.meanLongitude())));
     }
 
     private void refreshTimeline(List<Sample> samples) {
@@ -155,7 +155,7 @@ public class AnalysisController implements ViewLifecycle {
         }
         StringBuilder sourceText = new StringBuilder();
         sources.forEach((name, count) -> sourceText.append(sourceText.length() == 0 ? "" : "  ·  ")
-                .append(String.format("%s %.0f %%", name, 100.0 * count / samples.size())));
+                .append(I18n.format("%s %.0f %%", name, 100.0 * count / samples.size())));
         Ui.keyValueRow(statsGrid, "stats.sources", sourceText.toString());
         Ui.keyValueRow(statsGrid, "stats.accuracy", stats(samples, s -> s.fix().errorRadiusMeters(), "m"));
         Ui.keyValueRow(statsGrid, "stats.hdop", stats(samples, s -> s.fix().hdop(), ""));
@@ -163,11 +163,11 @@ public class AnalysisController implements ViewLifecycle {
         Ui.keyValueRow(statsGrid, "stats.altitude", stats(samples, s -> s.fix().altitude(), "m"));
         double distance = samples.get(samples.size() - 1).distanceMeters();
         Ui.keyValueRow(statsGrid, "stats.distance",
-                distance < 1000 ? String.format("%.0f m", distance) : String.format("%.2f km", distance / 1000));
+                distance < 1000 ? I18n.format("%.0f m", distance) : I18n.format("%.2f km", distance / 1000));
         double maxSpeed = samples.stream().mapToDouble(Sample::speedKmh).filter(v -> !Double.isNaN(v)).max().orElse(Double.NaN);
         double avgMoving = samples.stream().mapToDouble(Sample::speedKmh)
                 .filter(v -> !Double.isNaN(v) && v >= 1.0).average().orElse(Double.NaN);
-        Ui.keyValueRow(statsGrid, "stats.speed", String.format("%s / %s km/h", number(avgMoving), number(maxSpeed)));
+        Ui.keyValueRow(statsGrid, "stats.speed", I18n.format("%s / %s km/h", number(avgMoving), number(maxSpeed)));
     }
 
     private static String stats(List<Sample> samples, ToDoubleFunction<Sample> value, String unit) {
@@ -175,12 +175,12 @@ public class AnalysisController implements ViewLifecycle {
         if (summary.getCount() == 0) {
             return "-";
         }
-        return String.format("%s / %s / %s%s", number(summary.getAverage()), number(summary.getMin()),
+        return I18n.format("%s / %s / %s%s", number(summary.getAverage()), number(summary.getMin()),
                 number(summary.getMax()), unit.isEmpty() ? "" : " " + unit);
     }
 
     private static String number(double value) {
-        return Double.isNaN(value) ? "-" : String.format("%.1f", value);
+        return Double.isNaN(value) ? "-" : I18n.format("%.1f", value);
     }
 
     @FXML

@@ -118,7 +118,7 @@ public final class BleDetailPane extends HBox {
         row(infoGrid, I18n.t("col.bt.kind"), orDash(I18n.t(d.kind())));
         row(infoGrid, I18n.t("col.bt.manufacturer"), orDash(d.manufacturer()));
         row(infoGrid, I18n.t("col.rssi"), Integer.toString(d.rssi()));
-        row(infoGrid, I18n.t("col.distance"), String.format("%.1f", d.estimatedDistanceMeters()));
+        row(infoGrid, I18n.t("col.distance"), I18n.format("%.1f", d.estimatedDistanceMeters()));
         row(infoGrid, I18n.t("col.bt.txPower"), d.txPower() == null ? "–" : d.txPower().toString());
         row(infoGrid, I18n.t("col.bt.connectable"), I18n.t(d.connectable() ? "common.yes" : "common.no"));
         row(infoGrid, I18n.t("col.bt.services"), orDash(d.services()));
@@ -198,17 +198,17 @@ public final class BleDetailPane extends HBox {
             Styles.exclusive(liveTrend, null, "warmer", "colder");
             return;
         }
-        liveRssi.setText(String.format("%.0f dBm", state.rssi()));
+        liveRssi.setText(I18n.format("%.0f dBm", state.rssi()));
         String kind = switch (state.trend()) {
             case WARMER -> "warmer";
             case COLDER -> "colder";
             default -> null;
         };
         liveTrend.setText(state.trend() == LiveSignal.Trend.UNKNOWN ? ""
-                : I18n.t(kind == null ? "ble.live.same" : "ble.live." + kind, String.format("%+.0f", state.diffDb())));
+                : I18n.t(kind == null ? "ble.live.same" : "ble.live." + kind, I18n.format("%+.0f", state.diffDb())));
         Styles.exclusive(liveTrend, kind, "warmer", "colder");
-        liveInfo.setText(I18n.t("ble.live.info", String.format("%.1f", state.distance()),
-                String.format("%.1f", state.perSecond())));
+        liveInfo.setText(I18n.t("ble.live.info", I18n.format("%.1f", state.distance()),
+                I18n.format("%.1f", state.perSecond())));
     }
 
     private static void row(GridPane grid, String name, String value) {

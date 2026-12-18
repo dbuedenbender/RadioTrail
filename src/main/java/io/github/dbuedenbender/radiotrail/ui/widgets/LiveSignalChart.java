@@ -47,8 +47,12 @@ public final class LiveSignalChart extends Pane {
 
     /** @param curve {seconds before now, dBm}; NaN interrupts the curve */
     public void setData(List<LiveSignal.Point> raw, List<double[]> curve) {
-        this.raw = raw;
-        this.curve = curve;
+        this.raw = List.copyOf(raw);
+        List<double[]> copy = new java.util.ArrayList<>(curve.size());
+        for (double[] point : curve) {
+            copy.add(point.clone());
+        }
+        this.curve = List.copyOf(copy);
         redraw();
     }
 
@@ -121,7 +125,7 @@ public final class LiveSignalChart extends Pane {
             g.setStroke(GRID);
             g.strokeLine(LEFT, py, w - RIGHT, py);
             g.setFill(AXIS);
-            g.fillText(String.format("%.0f", dbm), LEFT - 6, py);
+            g.fillText(I18n.format("%.0f", dbm), LEFT - 6, py);
         }
         g.setTextAlign(TextAlignment.CENTER);
         g.setTextBaseline(VPos.TOP);
@@ -132,7 +136,7 @@ public final class LiveSignalChart extends Pane {
             g.setStroke(GRID);
             g.strokeLine(px, TOP, px, h - BOTTOM);
             g.setFill(AXIS);
-            g.fillText(String.format("%.0f", s), px, h - BOTTOM + 4);
+            g.fillText(I18n.format("%.0f", s), px, h - BOTTOM + 4);
         }
         g.fillText(I18n.t("chart.seconds"), (LEFT + w - RIGHT) / 2, h - BOTTOM + 20);
         g.setStroke(AXIS);

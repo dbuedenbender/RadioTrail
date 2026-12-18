@@ -1,5 +1,6 @@
 package io.github.dbuedenbender.radiotrail.map;
 
+import io.github.dbuedenbender.radiotrail.service.ManagedService;
 import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 
 import java.io.IOException;
@@ -10,7 +11,7 @@ import java.time.Duration;
  * Starts the local tile server with a disk cache. If the start fails, the map loads
  * the tiles directly from the provider (then without an offline cache).
  */
-public final class MapService {
+public final class MapService implements ManagedService {
 
     private static final long MAX_CACHE_BYTES = 300L * 1024 * 1024;
     private static final Duration MAX_AGE = Duration.ofDays(30);

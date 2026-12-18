@@ -19,6 +19,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Build: `mvnw verify` enforces JaCoCo coverage and SpotBugs (now including medium-priority findings); the coverage gate also covers the Bluetooth, cellular, GNSS, Wi-Fi, admin and sighting packages. CI runs CodeQL, GitHub Actions are pinned to commit SHAs, and releases include a CycloneDX SBOM and a build provenance attestation.
 - The session handoff for "Restart as administrator" uses a versioned binary format instead of Java serialization, so format changes can be recognized and migrated.
 - Architecture: view loading and navigation moved from static `App` state into an instance-based `Navigator`; service wake-ups use a condition instead of polling, listener failures are isolated, FX model updates are coalesced, snapshot records defensively copy their collections, and map JS/HTML escaping lives in a testable `MapBridge`.
+- Architecture: services share a `ServiceHost` lifecycle and `HistoryBuffer`; controllers use model command/query facades instead of reaching into services; GATT decoding moved to `GattCodec`; native WinRT scopes are managed by `WinRtScope`.
+- Build: translations and locale-bound number formatting are handled by an immutable `Translator` without changing the JVM-wide default locale; ArchUnit enforces layer boundaries and packaging PowerShell snippets were moved to `build/*.ps1`.
 - Cellular page without a SIM card: the hint no longer claims that the modem reports no cells, and the cell summary appears below it whenever the modem reports cells.
 
 ### Fixed

@@ -22,7 +22,7 @@ public final class SightingExport {
             throws IOException {
         Gpx.writeWaypoints(file, sightings.stream().map(s -> new Gpx.Waypoint(s.latitude(), s.longitude(),
                 s.bestTime(), I18n.t(s.label()), I18n.t("sightings.desc", s.key(), s.kind() == null ? "-" : I18n.t(s.kind()),
-                        String.format("%.0f", s.bestSignal()), String.format("%.0f", s.accuracyMeters())),
+                        I18n.format("%.0f", s.bestSignal()), I18n.format("%.0f", s.accuracyMeters())),
                 type(s, flaggedType, normalType))).toList());
     }
 

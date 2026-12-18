@@ -44,7 +44,7 @@ public final class ScatterPlot extends Pane {
     }
 
     public void setSamples(List<Sample> samples) {
-        this.samples = samples;
+        this.samples = List.copyOf(samples);
         redraw();
     }
 
@@ -151,6 +151,6 @@ public final class ScatterPlot extends Pane {
     }
 
     private static String format(double meters) {
-        return meters < 10 ? String.format("%.1f", meters) : String.format("%.0f", meters);
+        return meters < 10 ? I18n.format("%.1f", meters) : I18n.format("%.0f", meters);
     }
 }

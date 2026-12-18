@@ -183,7 +183,7 @@ public class ShellController {
             long seconds = Math.max(0, Duration.between(fix.timestamp(), Instant.now()).getSeconds());
             age = seconds <= 1 ? I18n.t("shell.current") : I18n.t("shell.ago", Long.toString(seconds));
         }
-        fixInfo.setText(I18n.t("shell.fixInfo", source, String.format("%.0f", fix.errorRadiusMeters()), age));
+        fixInfo.setText(I18n.t("shell.fixInfo", source, I18n.format("%.0f", fix.errorRadiusMeters()), age));
     }
 
     @FXML

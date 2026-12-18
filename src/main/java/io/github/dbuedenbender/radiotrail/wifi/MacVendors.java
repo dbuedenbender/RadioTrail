@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.wifi;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 
 import java.io.BufferedReader;
@@ -56,7 +58,7 @@ final class MacVendors {
         if (hex.length() != 12) {
             return null;
         }
-        String global = String.format("%02X", Integer.parseInt(hex.substring(0, 2), 16) & ~0x02) + hex.substring(2);
+        String global = I18n.format("%02X", Integer.parseInt(hex.substring(0, 2), 16) & ~0x02) + hex.substring(2);
         for (int length : PREFIX_LENGTHS) {
             String vendor = Table.VENDORS.get(global.substring(0, length));
             if (vendor != null) {

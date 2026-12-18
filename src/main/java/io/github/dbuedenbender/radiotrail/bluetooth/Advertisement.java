@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.bluetooth;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
 import java.nio.charset.StandardCharsets;
@@ -144,7 +146,7 @@ final class Advertisement {
             }
             case AD_UUID32_INCOMPLETE, AD_UUID32_COMPLETE -> {
                 for (int p = 0; p + 4 <= d.length; p += 4) {
-                    serviceUuids.add(String.format("%08X", u16(d, p) | (long) u16(d, p + 2) << 16));
+                    serviceUuids.add(I18n.format("%08X", u16(d, p) | (long) u16(d, p + 2) << 16));
                 }
             }
             case AD_UUID128_INCOMPLETE, AD_UUID128_COMPLETE -> {
@@ -198,7 +200,7 @@ final class Advertisement {
 
     static String company(int id) {
         String name = COMPANIES.get(id);
-        return name != null ? name : String.format("0x%04X", id);
+        return name != null ? name : I18n.format("0x%04X", id);
     }
 
     /** Detected device type, null if nothing known is sent. */
@@ -364,14 +366,14 @@ final class Advertisement {
 
     static String uuid16(int uuid) {
         String name = SERVICES.get(uuid);
-        return name != null ? name : String.format("%04X", uuid);
+        return name != null ? name : I18n.format("%04X", uuid);
     }
 
     /** 128-bit UUID; the bytes are in reverse order in the advertisement. */
     private static String uuid128(byte[] d, int p) {
         StringBuilder sb = new StringBuilder(36);
         for (int k = 15; k >= 0; k--) {
-            sb.append(String.format("%02x", d[p + k] & 0xFF));
+            sb.append(I18n.format("%02x", d[p + k] & 0xFF));
             if (k == 12 || k == 10 || k == 8 || k == 6) {
                 sb.append('-');
             }

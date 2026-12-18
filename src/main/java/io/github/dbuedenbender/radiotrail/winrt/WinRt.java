@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.winrt;
 
+import io.github.dbuedenbender.radiotrail.i18n.I18n;
+
 import com.sun.jna.Library;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
@@ -69,7 +71,7 @@ public final class WinRt {
     public static boolean initialize() {
         int hr = Combase.INSTANCE.RoInitialize(RO_INIT_MULTITHREADED);
         if (hr < 0 && hr != RPC_E_CHANGED_MODE) {
-            throw new IllegalStateException(String.format("RoInitialize (0x%08X)", hr));
+            throw new IllegalStateException(I18n.format("RoInitialize (0x%08X)", hr));
         }
         return hr >= 0;
     }
@@ -125,7 +127,7 @@ public final class WinRt {
 
     private static void check(int hr, String what) {
         if (hr < 0) {
-            throw new IllegalStateException(String.format("%s (0x%08X)", what, hr));
+            throw new IllegalStateException(I18n.format("%s (0x%08X)", what, hr));
         }
     }
 

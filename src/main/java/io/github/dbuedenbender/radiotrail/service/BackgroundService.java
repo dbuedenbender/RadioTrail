@@ -2,9 +2,6 @@ package io.github.dbuedenbender.radiotrail.service;
 
 import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -17,14 +14,13 @@ import java.util.function.Consumer;
  * @param <S> result of one pass (snapshot)
  * @param <H> history value
  */
-public abstract class BackgroundService<S, H> {
+public abstract class BackgroundService<S, H> implements ManagedService {
 
     private static final long RETRY_MS = 10_000;
 
     private final String threadName;
-    private final int maxHistory;
+    private final HistoryBuffer<H> history;
     private final List<Consumer<S>> listeners = new CopyOnWriteArrayList<>();
-    private final Deque<H> history = new ArrayDeque<>();
     /** Guards wakeRequested and lets {@link #pause} sleep until {@link #wake} or the timeout. */
     private final Object wakeLock = new Object();
     private volatile S latest;
@@ -35,7 +31,7 @@ public abstract class BackgroundService<S, H> {
 
     protected BackgroundService(String threadName, int maxHistory) {
         this.threadName = threadName;
-        this.maxHistory = maxHistory;
+        this.history = new HistoryBuffer<>(maxHistory);
     }
 
     /** Called after every result, in the service thread. */
@@ -54,9 +50,7 @@ public abstract class BackgroundService<S, H> {
 
     /** Copy of the history, oldest first; thread-safe. */
     public List<H> history() {
-        synchronized (history) {
-            return new ArrayList<>(history);
-        }
+        return history.snapshot();
     }
 
     public synchronized void start() {
@@ -173,12 +167,7 @@ public abstract class BackgroundService<S, H> {
 
     /** Appends a history value. */
     protected final void addHistory(H value) {
-        synchronized (history) {
-            history.addLast(value);
-            while (history.size() > maxHistory) {
-                history.removeFirst();
-            }
-        }
+        history.add(value);
     }
 
     /** Wakes the loop early, e.g. for "Scan now". */

@@ -171,11 +171,11 @@ public class MapController implements ViewLifecycle {
         }
         StringBuilder json = new StringBuilder("[");
         if (cellToggle.isSelected()) {
-            for (Sighting s : cellular.service().sightings().all()) {
+            for (Sighting s : cellular.query(service -> service.sightings().all())) {
                 if (json.length() > 1) {
                     json.append(',');
                 }
-                String text = I18n.t(s.label()) + "<br>" + I18n.t("map.cell.best", String.format("%.0f", s.bestSignal()),
+                String text = I18n.t(s.label()) + "<br>" + I18n.t("map.cell.best", I18n.format("%.0f", s.bestSignal()),
                         Ui.dateTime(s.bestTime(), "fmt.dateTime"));
                 json.append(MapBridge.sightingPoint(s.latitude(), s.longitude(), s.flagged(), text));
             }
@@ -197,12 +197,12 @@ public class MapController implements ViewLifecycle {
         }
         StringBuilder json = new StringBuilder("[");
         if (bleToggle.isSelected()) {
-            for (Sighting s : bluetooth.service().sightings().all()) {
+            for (Sighting s : bluetooth.query(service -> service.sightings().all())) {
                 if (json.length() > 1) {
                     json.append(',');
                 }
                 String text = I18n.t(s.label()) + "<br>" + s.key() + (s.kind() != null && !s.kind().equals(s.label())
-                        ? "<br>" + I18n.t(s.kind()) : "") + "<br>" + I18n.t("map.ble.best", String.format("%.0f", s.bestSignal()),
+                        ? "<br>" + I18n.t(s.kind()) : "") + "<br>" + I18n.t("map.ble.best", I18n.format("%.0f", s.bestSignal()),
                         Ui.dateTime(s.bestTime(), "fmt.dateTime"));
                 json.append(MapBridge.sightingPoint(s.latitude(), s.longitude(), s.flagged(), text));
             }

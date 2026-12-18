@@ -47,13 +47,20 @@ public final class SkyPlot extends Region {
     }
 
     public void show(List<Satellite> list) {
-        satellites = list;
+        satellites = List.copyOf(list);
         draw();
     }
 
     /** Shadowing profile behind the satellites; null hides it. */
     public void showMask(SatelliteTracker.Cell[][] cells) {
-        mask = cells;
+        if (cells == null) {
+            mask = null;
+        } else {
+            mask = new SatelliteTracker.Cell[cells.length][];
+            for (int i = 0; i < cells.length; i++) {
+                mask[i] = cells[i].clone();
+            }
+        }
         draw();
     }
 

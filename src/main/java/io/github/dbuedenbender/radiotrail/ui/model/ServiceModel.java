@@ -3,6 +3,7 @@ package io.github.dbuedenbender.radiotrail.ui.model;
 import io.github.dbuedenbender.radiotrail.service.BackgroundService;
 
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -55,8 +56,14 @@ public final class ServiceModel<S, H, T extends BackgroundService<S, H>> {
         snapshot.set(result);
     }
 
-    public T service() {
-        return service;
+    /** Runs a command on the service (e.g. "Scan now") without exposing the service itself. */
+    public void command(Consumer<T> action) {
+        action.accept(service);
+    }
+
+    /** Reads a value from the service without exposing the service itself. */
+    public <R> R query(Function<T, R> query) {
+        return query.apply(service);
     }
 
     /** Latest result; read only on the FX thread. */

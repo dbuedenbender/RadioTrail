@@ -69,9 +69,9 @@ class I18nTest {
     @Test
     void languageAlsoSwitchesNumberFormat() {
         I18n.use(Locale.GERMAN);
-        assertEquals("1,5", String.format("%.1f", 1.5));
+        assertEquals("1,5", I18n.format("%.1f", 1.5));
         I18n.use(Locale.ENGLISH);
-        assertEquals("1.5", String.format("%.1f", 1.5));
+        assertEquals("1.5", I18n.format("%.1f", 1.5));
     }
 
     @Test

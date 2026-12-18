@@ -75,13 +75,13 @@ public class OverviewController implements ViewLifecycle {
     @FXML
     private void initialize() {
         latitudeLabel.textProperty().bind(Bindings.createStringBinding(
-                () -> service.fixProperty().get() == null ? "-" : String.format("%.6f°", service.fixProperty().get().latitude()),
+                () -> service.fixProperty().get() == null ? "-" : I18n.format("%.6f°", service.fixProperty().get().latitude()),
                 service.fixProperty()));
         longitudeLabel.textProperty().bind(Bindings.createStringBinding(
-                () -> service.fixProperty().get() == null ? "-" : String.format("%.6f°", service.fixProperty().get().longitude()),
+                () -> service.fixProperty().get() == null ? "-" : I18n.format("%.6f°", service.fixProperty().get().longitude()),
                 service.fixProperty()));
         accuracyLabel.textProperty().bind(Bindings.createStringBinding(
-                () -> service.fixProperty().get() == null ? "-" : String.format("± %.0f m", service.fixProperty().get().errorRadiusMeters()),
+                () -> service.fixProperty().get() == null ? "-" : I18n.format("± %.0f m", service.fixProperty().get().errorRadiusMeters()),
                 service.fixProperty()));
         altitudeLabel.textProperty().bind(Bindings.createStringBinding(
                 () -> PositionTexts.formatAltitude(service.fixProperty().get()), service.fixProperty()));

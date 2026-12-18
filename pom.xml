@@ -64,6 +64,12 @@
             <version>6.1.3</version>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>1.5.1</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
     <build>
         <resources>
@@ -380,8 +386,10 @@
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
-                                <argument>-Command</argument>
-                                <argument>@('${project.build.directory}/dist','${project.build.directory}/installer') | ForEach-Object { if (Test-Path $_) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Recurse -Force $_ -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } } }</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${project.basedir}/build/clean-deployment.ps1</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -396,8 +404,12 @@
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
-                                <argument>-Command</argument>
-                                <argument>$p = '${project.build.directory}/image'; if (Test-Path $p) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Recurse -Force $p -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${project.basedir}/build/remove-path.ps1</argument>
+                                <argument>-Path</argument>
+                                <argument>${project.build.directory}/image</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -438,8 +450,12 @@
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
-                                <argument>-Command</argument>
-                                <argument>$p = '${project.build.directory}/dist/${app.name}'; if (Test-Path $p) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Recurse -Force $p -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${project.basedir}/build/remove-path.ps1</argument>
+                                <argument>-Path</argument>
+                                <argument>${project.build.directory}/dist/${app.name}</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -489,8 +505,16 @@
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
-                                <argument>-Command</argument>
-                                <argument>Copy-Item -Path '${project.basedir}/LICENSE','${project.basedir}/NOTICE','${project.basedir}/THIRD-PARTY-NOTICES.md' -Destination '${project.build.directory}/dist/${app.name}' -Force; Copy-Item -Path '${project.basedir}/licenses' -Destination '${project.build.directory}/dist/${app.name}' -Recurse -Force; New-Item -ItemType Directory -Force '${project.build.directory}/dist/${app.name}/licenses/openjdk' | Out-Null; Copy-Item -Path '${project.build.directory}/dist/${app.name}/runtime/legal/*' -Destination '${project.build.directory}/dist/${app.name}/licenses/openjdk' -Recurse -Force</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${project.basedir}/build/copy-legal.ps1</argument>
+                                <argument>-BaseDir</argument>
+                                <argument>${project.basedir}</argument>
+                                <argument>-DistDir</argument>
+                                <argument>${project.build.directory}/dist</argument>
+                                <argument>-AppName</argument>
+                                <argument>${app.name}</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -530,8 +554,16 @@
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
-                                <argument>-Command</argument>
-                                <argument>Compress-Archive -Path '${project.build.directory}/dist/${app.name}/*' -DestinationPath '${project.build.directory}/dist/${app.name}-${app.version}-windows-x64.zip' -Force</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${project.basedir}/build/zip-portable.ps1</argument>
+                                <argument>-DistDir</argument>
+                                <argument>${project.build.directory}/dist</argument>
+                                <argument>-AppName</argument>
+                                <argument>${app.name}</argument>
+                                <argument>-Version</argument>
+                                <argument>${app.version}</argument>
                             </arguments>
                         </configuration>
                     </execution>
@@ -547,8 +579,12 @@
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
-                                <argument>-Command</argument>
-                                <argument>$p = '${project.build.directory}/installer/${app.name}-${app.version}.${installer.type}'; if (Test-Path $p) { for ($i = 0; $i -lt 20; $i++) { try { Remove-Item -Force $p -ErrorAction Stop; break } catch { Start-Sleep -Milliseconds 500 } } }</argument>
+                                <argument>-ExecutionPolicy</argument>
+                                <argument>Bypass</argument>
+                                <argument>-File</argument>
+                                <argument>${project.basedir}/build/remove-path.ps1</argument>
+                                <argument>-Path</argument>
+                                <argument>${project.build.directory}/installer/${app.name}-${app.version}.${installer.type}</argument>
                             </arguments>
                         </configuration>
                     </execution>

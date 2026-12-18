@@ -191,12 +191,12 @@ class ReadingsTest {
     @Test
     void gattUuidNamesAndPnpId() {
         byte[] battery = GattReader.guid16(0x180F).getByteArray(0, 16);
-        assertEquals("Battery", GattReader.uuidName(battery));
+        assertEquals("Battery", GattCodec.uuidName(battery));
         byte[] custom = battery.clone();
         custom[15] = 0x00;
-        assertEquals("0000180f-0000-1000-8000-00805f9b3400", GattReader.uuidName(custom));
+        assertEquals("0000180f-0000-1000-8000-00805f9b3400", GattCodec.uuidName(custom));
         assertEquals("Apple, product 0x1234, version 0x0100",
-                I18n.t(GattReader.pnpId(bytes(0x01, 0x4C, 0x00, 0x34, 0x12, 0x00, 0x01))));
+                I18n.t(GattCodec.pnpId(bytes(0x01, 0x4C, 0x00, 0x34, 0x12, 0x00, 0x01))));
     }
 
     @Test

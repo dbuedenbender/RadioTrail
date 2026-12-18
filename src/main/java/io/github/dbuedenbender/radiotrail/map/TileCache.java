@@ -28,6 +28,14 @@ public final class TileCache {
 
     /** Cached tile; {@code fresh} = younger than maxAge. */
     public record Entry(byte[] data, boolean fresh) {
+        public Entry {
+            data = data == null ? null : data.clone();
+        }
+
+        @Override
+        public byte[] data() {
+            return data == null ? null : data.clone();
+        }
     }
 
     private static final String SUFFIX = ".tile";

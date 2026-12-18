@@ -152,14 +152,14 @@ public class BluetoothController implements ViewLifecycle {
 
     private void liveTick() {
         if (detailTab.isSelected()) {
-            detailPane.tick(bluetooth.service().trackSamples(), Instant.now());
+            detailPane.tick(bluetooth.query(BluetoothService::trackSamples), Instant.now());
         }
     }
 
     /** Selects a device for the detail tab and live search. */
     private void select(BleDevice device) {
         selectedAddress = device.address();
-        bluetooth.service().track(device.rawAddress());
+        bluetooth.command(service -> service.track(device.rawAddress()));
         detailPane.show(device);
     }
 
@@ -189,7 +189,8 @@ public class BluetoothController implements ViewLifecycle {
         }
         pairedTable.getItems().setAll(snapshot.paired());
         pairedTable.sort();
-        summaryLabel.setText(BluetoothPresenter.summary(devices, bluetooth.service().sightings().size()));
+        summaryLabel.setText(BluetoothPresenter.summary(devices,
+                bluetooth.query(service -> service.sightings().size())));
         String strong = I18n.t("series.strong", Integer.toString(BluetoothPresenter.STRONG_SIGNAL_DBM));
         kindBars.show(BluetoothPresenter.byKind(devices), strong, I18n.t("series.weak"));
         manufacturerBars.show(BluetoothPresenter.byManufacturer(devices), strong, I18n.t("series.weak"));
@@ -210,7 +211,7 @@ public class BluetoothController implements ViewLifecycle {
 
     /** Reads GATT in the background; the result goes to the detail view on the FX thread. */
     private void readGatt(BleDevice device) {
-        bluetooth.service().readGatt(device).thenAccept(info ->
+        bluetooth.query(service -> service.readGatt(device)).thenAccept(info ->
                 Platform.runLater(() -> detailPane.gattResult(device.address(), info)));
     }
 
@@ -233,13 +234,13 @@ public class BluetoothController implements ViewLifecycle {
 
     @FXML
     private void rescan() {
-        bluetooth.service().rescan();
+        bluetooth.command(BluetoothService::rescan);
         statusLabel.setText(I18n.t("ble.rescanStarted"));
     }
 
     @FXML
     private void exportSightings() {
-        List<Sighting> sightings = bluetooth.service().sightings().all();
+        List<Sighting> sightings = bluetooth.query(service -> service.sightings().all());
         if (sightings.isEmpty()) {
             statusLabel.setText(I18n.t("ble.sightings.none"));
             return;
