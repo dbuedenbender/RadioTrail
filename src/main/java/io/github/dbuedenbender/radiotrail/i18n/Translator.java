@@ -27,7 +27,7 @@ public final class Translator {
         return locale;
     }
 
-    public ResourceBundle bundle() {
+    ResourceBundle bundle() {
         return bundle;
     }
 

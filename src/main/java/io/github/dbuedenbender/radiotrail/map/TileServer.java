@@ -26,16 +26,11 @@ public final class TileServer implements AutoCloseable {
     /** Where a tile came from. */
     public enum Origin { CACHE, NETWORK, STALE_CACHE, MISSING }
 
-    /** Result for a tile. */
+    /**
+     * Result for a tile. The byte array is read-only by contract and transferred without copying from the cache
+     * or tile source to the HTTP handler; no component mutates it after creation.
+     */
     public record Result(Origin origin, byte[] data) {
-        public Result {
-            data = data == null ? null : data.clone();
-        }
-
-        @Override
-        public byte[] data() {
-            return data == null ? null : data.clone();
-        }
     }
 
     static final Duration BACKOFF = Duration.ofSeconds(15);

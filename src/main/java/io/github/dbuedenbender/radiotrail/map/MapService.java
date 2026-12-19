@@ -54,10 +54,6 @@ public final class MapService implements ManagedService {
         return server != null;
     }
 
-    public synchronized TileCache cache() {
-        return cache;
-    }
-
     static Path cacheDirectory() {
         String local = System.getenv("LOCALAPPDATA");
         if (local != null && !local.isBlank()) {

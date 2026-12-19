@@ -1,37 +1,109 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <FindBugsFilter>
-    <!--
-        JavaFX creates exactly one App instance. The static stage is the
-        application-wide anchor used by setRoot() and reloadUi(), so writing it
-        from start() is intentional.
-    -->
+    <!-- JavaFX creates exactly one App instance. The stage is the application-wide anchor. -->
     <Match>
         <Class name="io.github.dbuedenbender.radiotrail.App"/>
         <Method name="start"/>
         <Bug pattern="ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD"/>
     </Match>
-    <!--
-        The application's records and models are data holders passed between background services and the
-        JavaFX thread. They deliberately expose their lists, maps, arrays and service references without
-        defensive copies; the collections are replaced rather than mutated and copying on every UI update
-        would defeat the purpose of the snapshots. Immutability is enforced at construction where it matters
-        (List.copyOf, Map.copyOf, unmodifiable views).
-    -->
-    <Match>
-        <Bug pattern="EI_EXPOSE_REP"/>
-    </Match>
-    <Match>
-        <Bug pattern="EI_EXPOSE_REP2"/>
-    </Match>
+
     <!-- FXML action handlers are called by JavaFX through reflection, not from Java code. -->
     <Match>
         <Annotation name="javafx.fxml.FXML"/>
         <Bug pattern="UPM_UNCALLED_PRIVATE_METHOD"/>
     </Match>
+
     <!-- I18n.bundle() hands the shared ResourceBundle to FXMLLoader; it is read-only for callers. -->
     <Match>
         <Class name="io.github.dbuedenbender.radiotrail.i18n.I18n"/>
         <Method name="bundle"/>
         <Bug pattern="MS_EXPOSE_REP"/>
+    </Match>
+
+    <!--
+        Targeted dependency-injection exceptions: constructors deliberately retain the services/models/
+        navigator/stage they are wired with. These are application-lifetime components, not data records.
+    -->
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.admin.SessionStore"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.ControllerFactory"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.Navigator"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.ShellController"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.PositionModel"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.ServiceModel"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+
+    <!--
+        Thread-safe, shared stores intentionally returned as live facades:
+        - sightings()/tracker() expose synchronized mutable state that services and UI must share.
+        - history() returns an unmodifiable JavaFX ObservableList view; listeners need the live view.
+    -->
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.bluetooth.BluetoothService"/>
+        <Method name="sightings"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.cellular.CellularService"/>
+        <Method name="sightings"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.gnss.GnssService"/>
+        <Method name="tracker"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.PositionModel"/>
+        <Method name="history"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.ServiceModel"/>
+        <Method name="history"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+
+    <!--
+        Tile hot path: the byte[] in TileCache.Entry and TileServer.Result is immutable by contract and its
+        ownership is transferred from the cache/provider to the HTTP handler without defensive copies.
+    -->
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.map.TileCache$Entry"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.map.TileCache$Entry"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.map.TileServer$Result"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.map.TileServer$Result"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
 </FindBugsFilter>

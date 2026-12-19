@@ -28,19 +28,36 @@ public final class ExportDialog {
         void write(Path file) throws IOException;
     }
 
-    /**
-     * A file format.
-     *
-     * @param extension extension without dot, e.g. "gpx"
-     * @param filterKey key for the description in the dialog
-     */
-    public record Format(String extension, String filterKey, Writer writer) {
+    /** A file format; the writer stays private so callers cannot replace it after construction. */
+    public static final class Format {
+        private final String extension;
+        private final String filterKey;
+        private final Writer writer;
+
+        private Format(String extension, String filterKey, Writer writer) {
+            this.extension = extension;
+            this.filterKey = filterKey;
+            this.writer = writer;
+        }
+
         public static Format gpx(Writer writer) {
             return new Format("gpx", "export.gpxFilter", writer);
         }
 
         public static Format csv(Writer writer) {
             return new Format("csv", "export.csvFilter", writer);
+        }
+
+        public String extension() {
+            return extension;
+        }
+
+        public String filterKey() {
+            return filterKey;
+        }
+
+        void write(Path file) throws IOException {
+            writer.write(file);
         }
     }
 
@@ -127,7 +144,7 @@ public final class ExportDialog {
         }
         Path tmp = Files.createTempFile(dir, ".radiotrail-export-", ".part");
         try {
-            format.writer().write(tmp);
+            format.write(tmp);
             try {
                 Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {
