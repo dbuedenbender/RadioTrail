@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
 ### Added
 
 - Wi-Fi: manufacturer of each access point from a built-in list, plus its name or model if it broadcasts one.

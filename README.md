@@ -104,7 +104,7 @@ On Linux, build and run the preview bundle described in [Linux (preview)](#linux
 
 The official release builds are currently unsigned: the application to the SignPath Foundation was not approved at this time (see [Code signing policy](#code-signing-policy)). Local builds without `-Psign` are unsigned as well, so Windows SmartScreen may warn on the first start.
 
-**Project status:** version 0.1.0, early public release. Windows 10/11 on x64 is fully supported; a Linux x64 preview bundle is available (see [Linux (preview)](#linux-preview)). Feedback and bug reports are welcome, see [Support](#support).
+**Project status:** version 0.1.1, early public release. Windows 10/11 on x64 is fully supported; a Linux x64 preview bundle is available (see [Linux (preview)](#linux-preview)). Feedback and bug reports are welcome, see [Support](#support).
 
 The user interface is German on Windows systems whose display language is German and English on all others. The language can be switched in the application; that choice is saved and wins over the system language.
 

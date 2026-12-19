@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.github.dbuedenbender</groupId>
     <artifactId>RadioTrail</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
     <name>RadioTrail</name>
     <description>Windows desktop application for GNSS, Wi-Fi, Bluetooth and cellular signal surveying with a map and exports.</description>
     <url>https://github.com/dbuedenbender/RadioTrail</url>
