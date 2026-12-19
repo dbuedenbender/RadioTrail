@@ -102,7 +102,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 
 On Linux, build and run the preview bundle described in [Linux (preview)](#linux-preview).
 
-The official release builds are code-signed through the SignPath Foundation (see [Code signing policy](#code-signing-policy)); until that onboarding is complete, releases are unsigned. Local builds without `-Psign` are unsigned, so Windows SmartScreen may warn on the first start.
+The official release builds are currently unsigned: the application to the SignPath Foundation was not approved at this time (see [Code signing policy](#code-signing-policy)). Local builds without `-Psign` are unsigned as well, so Windows SmartScreen may warn on the first start.
 
 **Project status:** version 0.1.0, early public release. Windows 10/11 on x64 is fully supported; a Linux x64 preview bundle is available (see [Linux (preview)](#linux-preview)). Feedback and bug reports are welcome, see [Support](#support).
 
@@ -246,12 +246,12 @@ The map is cached locally (see *Data*); the time service is off by default. No l
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org). The full policy – scope, build and signing process, team roles, privacy and signature verification – is in [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
+RadioTrail's application to the [SignPath Foundation](https://signpath.org) open source program was not approved at this time. The program requires a higher level of public visibility than the project currently has; the project may reapply once it has gained broader recognition. Current releases are unsigned. The full policy – scope, intended build and signing process, team roles, privacy and signature verification – is in [`CODE_SIGNING_POLICY.md`](CODE_SIGNING_POLICY.md).
 
-- **What is signed:** `RadioTrail.exe`, the installer (`RadioTrail-<version>.exe`) and the MSI (`RadioTrail-<version>.msi`). The `RadioTrail.exe` inside the portable ZIP is the same signed executable. Bundled third-party binaries keep their own signatures; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-- **Where and how:** Only the [Release workflow](.github/workflows/release.yml) signs, on GitHub-hosted runners (`windows-latest`), for a `v*` tag that matches `pom.xml`. Local builds never receive a SignPath signature.
-- **Status:** Application to the SignPath Foundation is under review; current releases are unsigned. Build-side details for contributors and maintainers are in [`docs/CODE-SIGNING.md`](docs/CODE-SIGNING.md).
-- **Verify a download:** `Get-AuthenticodeSignature .\RadioTrail.exe | Format-List Status, SignerCertificate` in PowerShell; a correctly signed file shows `Status: Valid` and SignPath Foundation as the signer.
+- **What is signed:** Nothing at present. If the project is accepted into the SignPath Foundation program in a future application, `RadioTrail.exe`, the installer (`RadioTrail-<version>.exe`) and the MSI (`RadioTrail-<version>.msi`) will be signed, with the same signed executable inside the portable ZIP. Bundled third-party binaries keep their own signatures; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- **Where and how:** If accepted, only the [Release workflow](.github/workflows/release.yml) will sign, on GitHub-hosted runners (`windows-latest`), for a `v*` tag that matches `pom.xml`. Local builds never receive a SignPath signature.
+- **Status:** Application to the SignPath Foundation was declined; current releases are unsigned. Build-side details for contributors and maintainers are in [`docs/CODE-SIGNING.md`](docs/CODE-SIGNING.md).
+- **Verify a download:** `Get-AuthenticodeSignature .\RadioTrail.exe | Format-List Status, SignerCertificate` in PowerShell. Current downloads show `Status: NotSigned`; if the project is accepted into the SignPath Foundation program in the future, signed files will show `Status: Valid` and SignPath Foundation as the signer.
 
 ## Support
 

@@ -1,7 +1,10 @@
 # Code signing
 
 > The project's public [code signing policy](../CODE_SIGNING_POLICY.md)
-> describes what is signed through SignPath Foundation and who approves it.
+> describes the intended SignPath Foundation setup and who approves it.
+> RadioTrail's application to the SignPath Foundation was not approved at
+> this time, so current releases are unsigned. The project may reapply once
+> it has gained broader public recognition.
 
 RadioTrail is a Windows desktop application. Signing the binaries with
 Authenticode protects users against tampered downloads and avoids the worst

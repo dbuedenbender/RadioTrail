@@ -1,8 +1,8 @@
 # Code signing policy
 
-Status: the application to the SignPath Foundation open source program is under review. Current releases are unsigned, and Windows SmartScreen may warn when you run them.
+Status: the application to the SignPath Foundation open source program was not approved at this time. RadioTrail does not currently hold a SignPath Foundation certificate, and current releases are unsigned; Windows SmartScreen may warn when you run them. The project may reapply once it has gained broader public recognition.
 
-Once the application is approved, Windows releases will carry this notice:
+If the project is accepted in a future application, Windows releases will carry this notice:
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
@@ -21,6 +21,8 @@ This policy covers the release artifacts built from the public repository [dbued
 The project signs only its own binaries. Bundled third-party components (the Java runtime, JavaFX, JNA and others listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)) keep their original signatures, or stay unsigned if they ship that way. The project does not re-sign them.
 
 ## Build and signing process
+
+This is the intended process if RadioTrail is accepted into the SignPath Foundation program in a future application:
 
 1. Releases start from a `v*` tag on the `main` branch.
 2. The `Release` workflow (`.github/workflows/release.yml`) builds every artifact on a GitHub-hosted Windows runner. No artifact built on a local machine is ever submitted for signing.
@@ -59,7 +61,7 @@ In PowerShell:
 Get-AuthenticodeSignature .\RadioTrail-<version>.exe | Format-List Status, SignerCertificate, TimeStamperCertificate
 ```
 
-A correctly signed file shows `Status: Valid` and SignPath Foundation in the signer certificate.
+Currently released files show `Status: NotSigned`. If the project is accepted into the SignPath Foundation program in the future, a correctly signed file will show `Status: Valid` and SignPath Foundation in the signer certificate.
 
 ## Reporting problems
 

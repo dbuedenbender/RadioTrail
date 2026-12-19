@@ -91,7 +91,7 @@ jobs:
           $version = [string]([xml](Get-Content pom.xml)).project.version
           $notes = @(
             '> **Unsigned pre-release.** These builds are not code-signed yet, so Windows SmartScreen will warn on first start.',
-            '> Official signed releases will follow once code signing through the SignPath Foundation is active.',
+            '> Official signed releases will follow once code signing is available.',
             '> See the [code signing policy](https://github.com/dbuedenbender/RadioTrail#code-signing-policy).',
             '',
             'Verify downloads against `SHA256SUMS.txt`, or check signatures with `Get-AuthenticodeSignature` (currently `NotSigned`).',
