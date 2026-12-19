@@ -36,6 +36,8 @@
         <wix.home>${env.LOCALAPPDATA}\WixToolset314</wix.home>
         <!-- True: no installer unless -Pinstaller is used. -->
         <deploy.installer.skip>true</deploy.installer.skip>
+        <!-- Windows jlink/jpackage/PowerShell packaging is skipped automatically on non-Windows hosts. -->
+        <skip.windows.packaging>true</skip.windows.packaging>
     </properties>
     <dependencies>
         <dependency>
@@ -383,6 +385,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
@@ -401,6 +404,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
@@ -422,6 +426,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>${java.home}/bin/jlink</executable>
                             <arguments>
                                 <argument>--module-path</argument>
@@ -447,6 +452,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
@@ -467,6 +473,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>${java.home}/bin/jpackage</executable>
                             <arguments>
                                 <argument>--type</argument>
@@ -502,6 +509,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
@@ -551,6 +559,7 @@
                             <goal>exec</goal>
                         </goals>
                         <configuration>
+                            <skip>${skip.windows.packaging}</skip>
                             <executable>powershell</executable>
                             <arguments>
                                 <argument>-NoProfile</argument>
@@ -672,6 +681,18 @@
             -Pmsi           build a per-machine MSI instead (Intune/GPO/SCCM, needs WiX)
             -Psign          sign the application EXE and the installer (needs SignTool and a certificate)
         -->
+        <profile>
+            <!-- Windows packaging helpers (PowerShell/jlink/jpackage EXE/MSI) run only on Windows hosts. -->
+            <id>windows-packaging</id>
+            <activation>
+                <os>
+                    <family>windows</family>
+                </os>
+            </activation>
+            <properties>
+                <skip.windows.packaging>false</skip.windows.packaging>
+            </properties>
+        </profile>
         <profile>
             <id>installer</id>
             <properties>

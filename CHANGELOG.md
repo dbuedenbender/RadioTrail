@@ -23,6 +23,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Build: translations and locale-bound number formatting are handled by an immutable `Translator` without changing the JVM-wide default locale; ArchUnit enforces layer boundaries and packaging PowerShell snippets were moved to `build/*.ps1`.
 - Build: SpotBugs exclusions are narrowed to documented single classes/methods; the remaining mutable getters were encapsulated (`Translator.bundle`, `ExportDialog.Format`, removed unused `MapService.cache`).
 - Map: tile requests no longer copy image bytes multiple times between cache, tile source and HTTP handler; the byte arrays have a documented read-only ownership contract.
+- Linux: added a Linux x64 preview bundle (`build/package-linux.sh`, Linux JavaFX natives + `bin/RadioTrail`), run and install tasks/scripts (`build/run-linux.sh`, `build/install-linux.sh`, IntelliJ run configurations `RadioTrail [linux-run]`/`[linux-install]`) and a Linux CI workflow; Windows packaging steps are skipped automatically on non-Windows hosts. Hardware backends remain Windows-only for now.
 - Cellular page without a SIM card: the hint no longer claims that the modem reports no cells, and the cell summary appears below it whenever the modem reports cells.
 
 ### Fixed

@@ -100,9 +100,11 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 3. Start RadioTrail. Positioning starts immediately; go near a window for the first satellite fix.
 4. For the individual satellites, click **Restart as administrator** on the *Satellites* page. Windows only hands satellite data to elevated programs; your recorded points are kept.
 
+On Linux, build and run the preview bundle described in [Linux (preview)](#linux-preview).
+
 The official release builds are code-signed through the SignPath Foundation (see [Code signing policy](#code-signing-policy)); until that onboarding is complete, releases are unsigned. Local builds without `-Psign` are unsigned, so Windows SmartScreen may warn on the first start.
 
-**Project status:** version 0.1.0, early public release. Windows 10/11 on x64 only. Feedback and bug reports are welcome, see [Support](#support).
+**Project status:** version 0.1.0, early public release. Windows 10/11 on x64 is fully supported; a Linux x64 preview bundle is available (see [Linux (preview)](#linux-preview)). Feedback and bug reports are welcome, see [Support](#support).
 
 The user interface is German on Windows systems whose display language is German and English on all others. The language can be switched in the application; that choice is saved and wins over the system language.
 
@@ -113,12 +115,13 @@ The user interface is German on Windows systems whose display language is German
 | Purpose | What | Notes |
 |---|---|---|
 | Running the application | Windows 10 or 11 (x64) | The installed application ships its own Java runtime. |
+| Running the application | Linux x64 (preview) | Requires Java 25 or newer installed; radio hardware backends (GNSS, Wi-Fi, Bluetooth, cellular) are not yet available on Linux. |
 | Building | JDK 25 or newer | `JAVA_HOME` must point to it. With an older JDK the build stops right at the start. |
-| Building | Maven 3.9 or newer | Not needed when you use the bundled wrapper (`mvnw.cmd`), which downloads Maven on first use. |
+| Building | Maven 3.9 or newer | Not needed when you use the bundled wrapper (`mvnw.cmd` or `./mvnw`), which downloads Maven on first use. |
 | Installer (`-Pinstaller` or `-Pmsi`) | WiX Toolset | WiX 3.14, or `wix.exe` 4 or newer with the UI and Util extensions. The build prepends `%LOCALAPPDATA%\WixToolset314` to the `PATH`; use `-Dwix.home=<dir>` for a different location. |
 | Code signing (`-Psign`) | Windows SDK SignTool and a trusted code-signing certificate | OV/EV certificate, certificate in the Windows store or a cloud signing service. See `docs/CODE-SIGNING.md`. |
 
-The project only runs on Windows because it calls Windows APIs (WinRT, WLAN API, Bluetooth API, SetupAPI) through JNA.
+The full feature set requires Windows because the radio backends call Windows APIs (WinRT, WLAN API, Bluetooth API, SetupAPI) through JNA. The Linux preview bundle runs the UI, map and exports with Linux JavaFX natives; see [Linux (preview)](#linux-preview).
 
 ## Build and run
 
@@ -143,6 +146,35 @@ In Git Bash the wrapper is `./mvnw` instead of `mvnw.cmd`.
 `verify` is the CI gate: it runs the tests, the JaCoCo coverage checks and SpotBugs. Reports end up in `target\site\jacoco\index.html` and `target\spotbugsXml.xml`; the CycloneDX SBOM is `target\bom.json`. CI also runs CodeQL, and the release workflow publishes the SBOM and a build provenance attestation next to the installers.
 
 IntelliJ IDEA, NetBeans and VS Code open the project directly as a Maven project. Run `mvnw.cmd javafx:run` (or the Maven `javafx:run` goal) to start it from source; the installer profiles are the commands listed above.
+
+## Linux (preview)
+
+A portable Linux x64 bundle can be assembled with the bundled script (works on Linux and under Git Bash on Windows):
+
+```bash
+./mvnw verify                 # compile and run tests; Windows packaging is skipped on non-Windows hosts
+bash build/package-linux.sh   # writes target/dist/RadioTrail-<version>-linux-x64.tar.gz
+```
+
+To build and start the preview bundle directly, use the Linux run task/script (passes any application arguments through):
+
+```bash
+bash build/run-linux.sh
+```
+
+The same task is available in IntelliJ IDEA as the run configuration `RadioTrail [linux-run]`. Set `SKIP_BUILD=1` to reuse an existing bundle without rebuilding it.
+
+To install the bundle for the current user (no root required, IntelliJ task `RadioTrail [linux-install]`):
+
+```bash
+bash build/install-linux.sh
+```
+
+It copies the bundle to `~/.local/share/RadioTrail`, creates the launcher `~/.local/bin/RadioTrail` and adds the desktop entry `~/.local/share/applications/radiotrail.desktop` with its icon. Use `PREFIX=/usr/local bash build/install-linux.sh` for a system-wide install (needs write permissions) and `bash build/install-linux.sh --uninstall` to remove it again.
+
+The archive contains the application jar, the Linux JavaFX natives, JNA, the legal notices and a launcher. It does not bundle a Java runtime, so Linux users need Java 25 or newer installed. Extract it and start it with `./bin/RadioTrail`. The `Linux build` GitHub Actions workflow runs the same steps on `ubuntu-latest` and uploads the bundle as an artifact.
+
+**Scope:** on Linux the UI, map, exports, language switching and diagnostics work. The radio hardware backends (GNSS, Wi-Fi, Bluetooth, cellular) currently call Windows APIs, so those pages report that their source is unavailable until Linux backends are implemented (see [issue #7](https://github.com/dbuedenbender/RadioTrail/issues/7)).
 
 ## Code signing
 
@@ -189,10 +221,10 @@ Position and Wi-Fi scanning require location access for desktop apps to be enabl
 
 | What | Where |
 |---|---|
-| Map tile cache | `%LOCALAPPDATA%\RadioTrail\tiles` |
-| Diagnostic log | `%LOCALAPPDATA%\RadioTrail\logs` |
-| Language setting | Registry, `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail\i18n` |
-| Session handoff on *Restart as administrator* | `%TEMP%\radiotrail-session-*.bin`, deleted by the elevated instance after reading |
+| Map tile cache | `%LOCALAPPDATA%\RadioTrail\tiles` (Linux: `~/.radiotrail/tiles`) |
+| Diagnostic log | `%LOCALAPPDATA%\RadioTrail\logs` (Linux: `~/.radiotrail/logs`) |
+| Language setting | Registry, `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail\i18n` (Linux: Java Preferences under `~/.java/.userPrefs/`) |
+| Session handoff on *Restart as administrator* | `%TEMP%\radiotrail-session-*.bin`, deleted by the elevated instance after reading (Windows only) |
 
 Measurement points are kept in memory only. They are written to disk when you export them, and briefly when you restart the application as administrator (see above). The diagnostic log contains only lifecycle and error messages; no measurement data is written to it.
 
