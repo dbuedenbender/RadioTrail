@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.dbuedenbender.radiotrail.export.Csv;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.location.TestFixes;
@@ -450,8 +451,8 @@ class TrackRecorderTest {
         recorder.stop();
         List<String> lines = lines(NAME.replace("0800", "0807") + ".csv");
         assertEquals(List.of("2026-10-28T08:07:00.345Z", "2026-10-28T08:10:00.000Z", "2026-10-28T08:20:00.000Z"),
-                lines.stream().skip(1).map(line -> line.split(";")[0]).toList());
-        assertEquals(1, lines.stream().skip(1).map(line -> line.split(";", 3)[2]).distinct().count());
+                lines.stream().skip(1).map(line -> line.split(Csv.SEP)[0]).toList());
+        assertEquals(1, lines.stream().skip(1).map(line -> line.split(Csv.SEP, 3)[2]).distinct().count());
     }
 
     /** Between two positions, so the entry has to come from the clock. */
@@ -593,7 +594,8 @@ class TrackRecorderTest {
         assertTrue(lines.get(0).startsWith("\uFEFFTime UTC"), lines.get(0));
         assertEquals(seconds.length + 1, lines.size());
         for (int i = 0; i < seconds.length; i++) {
-            assertTrue(lines.get(i + 1).startsWith(TrackExport.utcTime(START.plusSeconds(seconds[i])) + ";"), lines.get(i + 1));
+            assertTrue(lines.get(i + 1).startsWith(TrackExport.utcTime(START.plusSeconds(seconds[i])) + Csv.SEP),
+                    lines.get(i + 1));
         }
     }
 
