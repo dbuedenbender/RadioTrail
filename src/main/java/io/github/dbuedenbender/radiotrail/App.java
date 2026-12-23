@@ -86,7 +86,7 @@ public class App extends Application {
             stage.getIcons().add(new Image(icon.toExternalForm()));
         }
         stage.setMinWidth(980);
-        stage.setMinHeight(640);
+        stage.setMinHeight(680);
         stage.show();
         services.startAll();
         Diagnostics.log("UI and services started");

@@ -298,7 +298,7 @@ final class Advertisement {
     }
 
     /** Level at 1 m in a usable range; beacons with e.g. +11 dBm would yield distances of kilometres. */
-    private static boolean calibrated(int powerAt1m) {
+    static boolean calibrated(int powerAt1m) {
         return powerAt1m >= -100 && powerAt1m <= -20;
     }
 

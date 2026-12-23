@@ -85,6 +85,19 @@ class ReadingsTest {
         assertEquals("-59 dBm", r.get("Level at 1 m"));
     }
 
+    /** Seen in the field: an iBeacon reporting +11 dBm at 1 m. The identity stays, the level is left out. */
+    @Test
+    void implausibleBeaconCalibrationIsNotShown() {
+        int[] d = new int[23];
+        d[0] = 0x02;
+        d[1] = 0x15;
+        d[19] = 1;
+        d[22] = 11;
+        Map<String, String> r = en(Readings.of(manufacturer(Advertisement.COMPANY_APPLE, d)));
+        assertEquals("1", r.get("Major"));
+        assertFalse(r.containsKey("Level at 1 m"));
+    }
+
     @Test
     void eddystoneUrlAndTlmAreKeptSideBySide() {
         Advertisement ad = serviceData(0xFEAA, 0x10, 0xEB, 0x01, 'g', 'o', 'o', 'g', 'l', 'e', 0x07);

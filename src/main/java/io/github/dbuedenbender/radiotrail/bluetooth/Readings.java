@@ -85,7 +85,10 @@ final class Readings {
         put("ble.read.uuid", uuid(d, 2));
         put("ble.read.major", Integer.toString(u16be(d, 18)));
         put("ble.read.minor", Integer.toString(u16be(d, 20)));
-        put("ble.read.power1m", d[22] + " dBm");
+        // same limits as for the distance: an implausible calibration is not a reading
+        if (Advertisement.calibrated(d[22])) {
+            put("ble.read.power1m", d[22] + " dBm");
+        }
     }
 
     private void eddystone(byte[] d) {

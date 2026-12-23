@@ -1,11 +1,15 @@
 package io.github.dbuedenbender.radiotrail.ui.widgets;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -55,6 +59,26 @@ class ExportDialogTest {
         assertEquals(new ExportDialog.Target(dir.resolve("track.gpx"), true), ExportDialog.target(dir.resolve("track"), gpx));
         assertEquals(new ExportDialog.Target(dir.resolve("track.gpx"), false),
                 ExportDialog.target(dir.resolve("track.gpx"), gpx), "typed in full: the dialog already asked");
+    }
+
+    @Test
+    void suggestedNameEndsWithTheIsoDate() {
+        assertEquals("wifi_2026-01-05_0903",
+                ExportDialog.stampedName("wifi", LocalDateTime.of(2026, 1, 5, 9, 3, 7)));
+    }
+
+    /** The exception text names the temporary file, which means nothing to the user. */
+    @Test
+    void lockedTargetIsReportedByItsOwnName() throws IOException {
+        Path target = Files.writeString(dir.resolve("out.csv"), "old");
+        String part = dir.resolve(".radiotrail-export-1.part").toString();
+        IOException locked = new AccessDeniedException(part, target.toString(), null);
+        String message = ExportDialog.failure(locked, target);
+        assertTrue(message.contains("out.csv"), message);
+        assertFalse(message.contains(".part"), message);
+        assertFalse(message.equals(ExportDialog.failure(locked, dir.resolve("new.csv")).replace("new.csv", "out.csv")),
+                "a file that does not exist cannot be locked");
+        assertTrue(ExportDialog.failure(new IOException("disk full"), target).contains("disk full"));
     }
 
     private List<Path> files() throws IOException {

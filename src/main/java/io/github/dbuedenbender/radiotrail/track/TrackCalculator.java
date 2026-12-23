@@ -10,6 +10,8 @@ import java.util.List;
  * Movements smaller than the measurement uncertainty count as standstill
  * so that GNSS noise is not summed up as distance. A point is only
  * accepted once a second, new fix confirms the movement in the same direction.
+ * If the receiver measures the speed itself and reports standstill, a changed position is a correction
+ * (e.g. the first fixes after the start, which can be 100 m off) and not a distance.
  */
 public final class TrackCalculator {
 
@@ -19,6 +21,12 @@ public final class TrackCalculator {
     private static final double ANCHOR_SMOOTHING = 0.2;
     private static final int MAX_TRACK_POINTS = 10_000;
     private static final double STANDSTILL_AFTER_S = 5.0;
+    /** Below this sensor speed the receiver is standing. Single values are higher even at standstill. */
+    private static final double SENSOR_STANDSTILL_KMH = 1.5;
+    /** Share of a movement that the sensor speed must account for; a jump of the position has next to none. */
+    private static final double MIN_SENSOR_SHARE = 0.5;
+    /** After a longer gap (standby, tunnel) the sensor speed says nothing about the way in between. */
+    private static final double MAX_SENSOR_GAP_S = 5.0;
 
     private Fix anchor;
     // Anchor position averaged while stationary, so that a single outlier does not become the reference point
@@ -35,6 +43,14 @@ public final class TrackCalculator {
     private long stillNanos;
     private boolean standing;
     private Fix pending;
+    /** Highest sensor speed since the anchor, infinite after a gap. */
+    private double maxSensorKmh;
+    /** Distance according to the sensor speed since the anchor, infinite after a gap. */
+    private double sensorMeters;
+    private double lastSensorKmh;
+    private long lastNewFixNanos;
+    /** Some drivers always report 0; the sensor only counts once it has reported a movement, however small. */
+    private boolean sensorMeasures;
     private double speedKmh = Double.NaN;
     private double headingDegrees = Double.NaN;
     private double distanceMeters;
@@ -51,6 +67,9 @@ public final class TrackCalculator {
 
         boolean newFix = isNewFix(lastSeen, fix);
         lastSeen = fix;
+        if (newFix) {
+            observeSensor(fix, nowNanos);
+        }
 
         if (d < threshold) {
             pending = null;
@@ -82,6 +101,10 @@ public final class TrackCalculator {
                 // The averaged anchor only decides whether there is movement; the distance is counted from the
                 // accepted fix, otherwise the part by which the average followed the movement would be lost
                 double moved = distance(anchor.latitude(), anchor.longitude(), fix.latitude(), fix.longitude());
+                if (sensorContradicts(moved, fix)) {
+                    correctAnchor(fix, nowNanos);
+                    return snapshot();
+                }
                 speedKmh = speedKmh(moved, dt, fix, nowNanos);
                 headingDegrees = fixBearing;
                 distanceMeters += moved;
@@ -91,6 +114,41 @@ public final class TrackCalculator {
             }
         }
         return snapshot();
+    }
+
+    private void observeSensor(Fix fix, long nowNanos) {
+        double kmh = fix.speedMps() * 3.6;
+        if (kmh > 0) {
+            sensorMeasures = true;
+        }
+        double seconds = (nowNanos - lastNewFixNanos) / 1e9;
+        if (seconds > MAX_SENSOR_GAP_S) {
+            maxSensorKmh = Double.POSITIVE_INFINITY;
+            sensorMeters = Double.POSITIVE_INFINITY;
+        } else if (!Double.isNaN(kmh)) {
+            maxSensorKmh = Math.max(maxSensorKmh, kmh);
+            // the higher of both speeds, so that braking and starting do not lose any distance
+            sensorMeters += Math.max(lastSensorKmh, kmh) / 3.6 * seconds;
+        }
+        lastSensorKmh = Double.isNaN(kmh) ? 0.0 : kmh;
+        lastNewFixNanos = nowNanos;
+    }
+
+    /** The position moved, but according to the speed measured by the receiver the device did not. */
+    private boolean sensorContradicts(double moved, Fix fix) {
+        return sensorMeasures && !Double.isNaN(pending.speedMps()) && !Double.isNaN(fix.speedMps())
+                && (maxSensorKmh < SENSOR_STANDSTILL_KMH || sensorMeters < MIN_SENSOR_SHARE * moved);
+    }
+
+    /** Same place, better known: the fix replaces the last track point instead of extending the track. */
+    private void correctAnchor(Fix fix, long nowNanos) {
+        track.remove(track.size() - 1);
+        accept(fix, nowNanos);
+        speedKmh = 0.0;
+        standing = true;
+        stillLat = fix.latitude();
+        stillLon = fix.longitude();
+        stillNanos = nowNanos;
     }
 
     /**
@@ -126,6 +184,11 @@ public final class TrackCalculator {
         anchorLon = fix.longitude();
         pending = null;
         anchorNanos = nowNanos;
+        double sensorKmh = fix.speedMps() * 3.6;
+        lastSensorKmh = Double.isNaN(sensorKmh) ? 0.0 : sensorKmh;
+        maxSensorKmh = lastSensorKmh;
+        sensorMeters = 0.0;
+        lastNewFixNanos = nowNanos;
         standing = false;
         drifting = false;
         track.add(new double[] {fix.latitude(), fix.longitude(), fix.errorRadiusMeters()});

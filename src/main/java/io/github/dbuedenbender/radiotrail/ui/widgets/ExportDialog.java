@@ -4,6 +4,7 @@ import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -61,7 +62,8 @@ public final class ExportDialog {
         }
     }
 
-    private static final DateTimeFormatter FILE_STAMP = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+    /** ISO date, plus the time without colons (not allowed in Windows file names) to the minute. */
+    private static final DateTimeFormatter FILE_STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmm");
 
     private ExportDialog() {
     }
@@ -82,7 +84,7 @@ public final class ExportDialog {
         for (Format f : formats) {
             chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(I18n.t(f.filterKey()), "*." + f.extension()));
         }
-        String stamp = baseName + "_" + FILE_STAMP.format(LocalDateTime.now());
+        String stamp = stampedName(baseName, LocalDateTime.now());
         chooser.setInitialFileName(formats.length == 1 ? stamp + "." + formats[0].extension() : stamp);
         File file = chooser.showSaveDialog(anchor.getScene().getWindow());
         if (file == null) {
@@ -98,8 +100,23 @@ public final class ExportDialog {
             write(format, target.file());
             status.setText(I18n.t(doneKey, Integer.toString(count), name));
         } catch (IOException e) {
-            status.setText(I18n.t("export.failed", String.valueOf(e.getMessage())));
+            status.setText(failure(e, target.file()));
         }
+    }
+
+    static String stampedName(String baseName, LocalDateTime time) {
+        return baseName + "_" + FILE_STAMP.format(time);
+    }
+
+    /**
+     * Message for a failed export. The text of a {@link FileSystemException} consists of the paths, starting with
+     * the temporary file; the user needs the name of the target and the likely cause instead.
+     */
+    static String failure(IOException e, Path target) {
+        if (e instanceof FileSystemException) {
+            return I18n.t(Files.exists(target) ? "export.locked" : "export.notWritable", fileName(target));
+        }
+        return I18n.t("export.failed", String.valueOf(e.getMessage()));
     }
 
     /**

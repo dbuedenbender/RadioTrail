@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Suggested export file names contain the date in ISO format and the time to the minute, e.g. `radiotrail_2026-12-23_1643.csv`.
+
+### Fixed
+
+- Exporting to a file that is open in another program showed the path of a temporary file instead of the cause.
+- The status bar was cut off at the minimum window height.
+- Position corrections after the start were counted as distance (over 100 m at standstill). They are now checked against the speed measured by the receiver; a few metres can still remain.
+- Bluetooth: an implausible beacon level at 1 m (e.g. +11 dBm) is no longer shown; the distance already ignored it.
+
 ## [0.1.1] - 2026-12-19
 
 ### Added
