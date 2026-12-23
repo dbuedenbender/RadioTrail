@@ -23,6 +23,15 @@ public record Sample(Instant receivedAt, Fix fix, double distanceMeters, double 
         this(receivedAt, fix, distanceMeters, speedKmh, wifiAccessPoints, wifiRssi, true);
     }
 
+    /** The same values with another time. */
+    Sample at(Instant time) {
+        Fix f = fix;
+        Fix moved = Fix.of(f.latitude(), f.longitude(), f.errorRadiusMeters(), f.altitude(), f.altitudeErrorMeters(),
+                time, f.altitudeReference(), f.speedMps(), f.headingDegrees(), f.positionSource(),
+                f.pdop(), f.hdop(), f.vdop(), f.gdop(), f.tdop());
+        return new Sample(time, moved, distanceMeters, speedKmh, wifiAccessPoints, wifiRssi, timeKnown);
+    }
+
     /** Time of measurement according to the sensor, otherwise time of reception. */
     public Instant time() {
         return fix.timestamp() != null ? fix.timestamp() : receivedAt;

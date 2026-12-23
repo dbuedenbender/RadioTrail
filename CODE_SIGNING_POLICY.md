@@ -56,7 +56,7 @@ The app sends no other data to any networked system unless you ask it to. Measur
 RadioTrail keeps measurement points and waypoints in memory while it runs. It writes them to disk only in these cases:
 
 - You export them as GPX or CSV.
-- You switch on continuous recording. It is off by default, and the choice is kept for the next start. Every new measurement point and waypoint, including its position and time, is then written to a CSV file in `%LOCALAPPDATA%\RadioTrail\recordings` (Linux: `~/.radiotrail/recordings`). RadioTrail never deletes or uploads these files.
+- You switch on continuous recording. It is off by default, and the choice is kept for the next start. Every changed measurement point, the current values every 10 minutes and every waypoint are then written, including position and time, to a CSV file in `%LOCALAPPDATA%\RadioTrail\recordings` (Linux: `~/.radiotrail/recordings`). RadioTrail never deletes or uploads these files.
 - You restart it as administrator. They are then written to a file in the temp folder, which the new instance deletes after reading it.
 
 ## Verifying a signature

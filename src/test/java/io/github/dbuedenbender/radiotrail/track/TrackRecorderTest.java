@@ -326,15 +326,14 @@ class TrackRecorderTest {
                 super.write(target, bytes, position);
             }
         });
-        Sample sample = sample(1);
-        recorder.sample(sample);
+        recorder.sample(sample(0));
         assertTrue(writing.await(10, TimeUnit.SECONDS));
-        for (int i = 0; i < TrackRecorder.MAX_WAITING; i++) {
-            recorder.sample(sample);
+        for (int i = 1; i <= TrackRecorder.MAX_WAITING; i++) {
+            recorder.sample(sample(i));
         }
         assertNull(recorder.error());
-        recorder.sample(sample);
-        recorder.sample(sample);
+        recorder.sample(sample(1));
+        recorder.sample(sample(1));
         assertEquals("Entries not recorded: 2", I18n.t(recorder.error()));
         assertNull(recorder.gap(), "the outage is not over yet");
 
@@ -342,14 +341,14 @@ class TrackRecorderTest {
         await(() -> recorder.error() == null);
         assertEquals("Entries missing from the recording after a write error: 2", I18n.t(recorder.gap()));
         await(() -> lines(NAME + ".csv").size() == TrackRecorder.MAX_WAITING + 2);
-        recorder.sample(sample);
+        recorder.sample(sample(1));
         recorder.setEnabled(false);
         await(() -> recorder.file() == null);
         assertNotNull(recorder.gap(), "stays until the next file");
         assertEquals(TrackRecorder.MAX_WAITING + 3, lines(NAME + ".csv").size());
 
         recorder.setEnabled(true);
-        recorder.sample(sample);
+        recorder.sample(sample(1));
         await(() -> recorder.file() != null);
         assertNull(recorder.gap());
     }
@@ -361,7 +360,7 @@ class TrackRecorderTest {
         target.full = true;
         TrackRecorder recorder = recording(target);
         for (int i = 0; i < TrackRecorder.MAX_WAITING + 1000; i++) {
-            recorder.sample(sample(1));
+            recorder.sample(sample(i));
         }
         await(() -> recorder.error() != null);
         clock.now = START.plus(Duration.ofHours(60));
@@ -387,7 +386,8 @@ class TrackRecorderTest {
     void newFileStartsAfterADay() throws IOException {
         TrackRecorder recorder = recording(new RecordingFile(folder));
         recorder.sample(sample(1));
-        clock.now = START.plus(TrackRecorder.MAX_DURATION).minusMillis(1);
+        // Longer ago than a position counts as current, so that no regular entry follows
+        clock.now = START.plus(TrackRecorder.MAX_DURATION).minusSeconds(61);
         recorder.sample(sample(2));
         clock.now = START.plus(TrackRecorder.MAX_DURATION);
         recorder.sample(sample(3));
@@ -413,6 +413,71 @@ class TrackRecorderTest {
         assertRows(NAME + "_2.csv", 2, 3);
         assertRows(NAME + "_3.csv", 4, 5);
         assertRows(NAME + "_4.csv", 6);
+    }
+
+    @Test
+    void unchangedValuesAreWrittenOnce() throws IOException {
+        TrackRecorder recorder = recording(new RecordingFile(folder));
+        recorder.sample(sample(1));
+        recorder.sample(sample(1).at(START.plusSeconds(2)));
+        recorder.sample(sample(3));
+        recorder.waypoint(waypoint(4, "Gate"));
+        recorder.sample(sample(3).at(START.plusSeconds(5)));
+        recorder.sample(sample(1).at(START.plusSeconds(6)));
+        recorder.stop();
+        assertRows(NAME + ".csv", 1, 3, 4, 6);
+    }
+
+    @Test
+    void everySingleValueCountsAsChange() throws IOException {
+        Sample s = sample(1);
+        TrackRecorder recorder = recording(new RecordingFile(folder));
+        recorder.sample(s);
+        recorder.sample(new Sample(s.receivedAt(), s.fix(), s.distanceMeters(), s.speedKmh(), 4, -60));
+        recorder.sample(new Sample(s.receivedAt(), s.fix(), s.distanceMeters(), s.speedKmh(), 4, -61));
+        recorder.sample(new Sample(s.receivedAt(), s.fix(), s.distanceMeters(), 6, 4, -61));
+        recorder.stop();
+        assertRows(NAME + ".csv", 1, 1, 1, 1);
+    }
+
+    @Test
+    void unchangedValuesAreWrittenEveryTenMinutesOfTheClock() throws IOException {
+        TrackRecorder recorder = recording(new RecordingFile(folder));
+        for (int second = 7 * 60; second <= 21 * 60; second += 11) {
+            clock.now = START.plusSeconds(second).plusMillis(345);
+            recorder.sample(sample(1).at(clock.now));
+        }
+        recorder.stop();
+        List<String> lines = lines(NAME.replace("0800", "0807") + ".csv");
+        assertEquals(List.of("2026-10-28T08:07:00.345Z", "2026-10-28T08:10:00.000Z", "2026-10-28T08:20:00.000Z"),
+                lines.stream().skip(1).map(line -> line.split(";")[0]).toList());
+        assertEquals(1, lines.stream().skip(1).map(line -> line.split(";", 3)[2]).distinct().count());
+    }
+
+    /** Between two positions, so the entry has to come from the clock. */
+    @Test
+    void regularEntryDoesNotWaitForTheNextSample() throws IOException {
+        TrackRecorder recorder = recording(new RecordingFile(folder));
+        clock.now = START.plusSeconds(590);
+        recorder.sample(sample(590));
+        await(() -> recorder.file() != null);
+        clock.now = START.plusSeconds(601);
+        String name = NAME.replace("0800", "0809") + ".csv";
+        await(() -> lines(name).size() == 3);
+        recorder.stop();
+        assertRows(name, 590, 600);
+    }
+
+    @Test
+    void lostPositionIsNotRepeated() throws IOException {
+        TrackRecorder recorder = recording(new RecordingFile(folder));
+        clock.now = START.plusSeconds(500);
+        recorder.sample(sample(500));
+        clock.now = START.plusSeconds(605);
+        recorder.waypoint(waypoint(605, "Gate"));
+        recorder.sample(sample(500).at(clock.now));
+        recorder.stop();
+        assertRows(NAME.replace("0800", "0808") + ".csv", 500, 605);
     }
 
     @Test
@@ -528,7 +593,7 @@ class TrackRecorderTest {
         assertTrue(lines.get(0).startsWith("\uFEFFTime UTC"), lines.get(0));
         assertEquals(seconds.length + 1, lines.size());
         for (int i = 0; i < seconds.length; i++) {
-            assertTrue(lines.get(i + 1).startsWith(START.plusSeconds(seconds[i]).toString()), lines.get(i + 1));
+            assertTrue(lines.get(i + 1).startsWith(TrackExport.utcTime(START.plusSeconds(seconds[i])) + ";"), lines.get(i + 1));
         }
     }
 

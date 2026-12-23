@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -26,6 +27,9 @@ public final class TrackExport {
 
     /** Identifies the extensions for values that GPX does not define; part of the file format, must not change. */
     static final String GPX_NAMESPACE = "https://github.com/dbuedenbender/RadioTrail/gpx/1";
+
+    private static final DateTimeFormatter MILLIS =
+            new DateTimeFormatterBuilder().appendInstant(3).toFormatter(Locale.ROOT);
 
     private TrackExport() {
     }
@@ -131,7 +135,7 @@ public final class TrackExport {
     static String[] csvRow(Sample s) {
         Fix f = s.fix();
         return new String[] {
-            s.timeKnown() ? s.time().toString() : "",
+            s.timeKnown() ? utcTime(s.time()) : "",
             s.timeKnown() ? localTime(s.time()) : "",
             Csv.num(f.latitude(), 8),
             Csv.num(f.longitude(), 8),
@@ -158,7 +162,7 @@ public final class TrackExport {
         String[] row = new String[I18n.t("csv.samples.header").split(";").length];
         Arrays.fill(row, "");
         if (p.timeKnown()) {
-            row[0] = p.time().toString();
+            row[0] = utcTime(p.time());
             row[1] = localTime(p.time());
         }
         row[2] = Csv.num(p.latitude(), 8);
@@ -166,6 +170,11 @@ public final class TrackExport {
         row[4] = Csv.num(p.accuracyMeters(), 1);
         row[row.length - 1] = Csv.text(p.note().isEmpty() ? I18n.t("waypoint.unnamed") : p.note());
         return row;
+    }
+
+    /** ISO 8601 with at least milliseconds, also for a full second. */
+    static String utcTime(Instant time) {
+        return time.getNano() == 0 ? MILLIS.format(time) : time.toString();
     }
 
     private static String localTime(Instant time) {

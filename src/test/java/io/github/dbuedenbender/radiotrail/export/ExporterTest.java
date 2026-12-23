@@ -111,7 +111,7 @@ class ExporterTest {
         for (String line : lines) {
             assertEquals(columns, line.split(Pattern.quote(SEP), -1).length, line);
         }
-        assertTrue(lines.get(1).startsWith("2026-10-28T08:00:00Z" + SEP));
+        assertTrue(lines.get(1).startsWith("2026-10-28T08:00:00.000Z" + SEP));
         assertTrue(lines.get(1).endsWith(SEP + "12" + SEP + "-55" + SEP + SEP + SEP), lines.get(1));
         assertTrue(lines.get(2).endsWith(SEP + SEP + SEP + SEP), "unknown Wi-Fi values stay empty");
     }

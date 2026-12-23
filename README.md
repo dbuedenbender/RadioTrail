@@ -113,7 +113,7 @@ The user interface is German on Windows systems whose display language is German
 ## Recording, waypoints and comparison
 
 - **Waypoints:** *Add waypoint* on the *Overview* and *Map* pages, or `Ctrl+M` in every view, marks the current position with an optional note. Waypoints appear on the map and in GPX and CSV exports. *Reset track* deletes them together with the track.
-- **Continuous recording:** *Record continuously* on the *Overview* page writes every new measurement point and waypoint to a CSV file immediately, so a crash does not lose the measurement. It is off by default; see [Data](#data) for the folder.
+- **Continuous recording:** *Record continuously* on the *Overview* page writes to a CSV file immediately whenever a value of the measurement changes, and every waypoint, so a crash does not lose the measurement. Every 10 minutes of the clock (10:00, 10:10 …) it also writes the current values with exactly that time, as long as there is a current position. It is off by default; see [Data](#data) for the folder.
 - **Events:** the *Overview* page lists a lost position, an accuracy worse than a limit you set, and changes of the Wi-Fi connection. A hint also appears briefly in the window. Only *Position lost* is on by default.
 - **Opening files:** *Open…* on the *Analysis* page shows a saved measurement on the *Analysis* and *Map* pages while the running one continues in the background.
 - **Comparison:** the *Comparison* tab on the *Analysis* page puts the measurement shown next to a second one from a file.
@@ -249,7 +249,7 @@ Position and Wi-Fi scanning require location access for desktop apps to be enabl
 Measurement points and waypoints are kept in memory. They are written to disk only in these cases:
 
 - You export them. For more than 10,000 points, the export is first prepared in a temporary file (`%TEMP%\radiotrail-export-*`), which is deleted afterwards.
-- You switch on *Record continuously*. Every new measurement point and waypoint, including its position and time, is then written to the recordings folder. The setting is kept for the next start, and the status bar shows the state of the recording. Each program start, each time you switch it on and each *Reset track* begins a new file. A long recording continues in a new file after 24 hours or 200,000 entries, so that RadioTrail can open each of them. RadioTrail never deletes these files.
+- You switch on *Record continuously*. Every changed measurement point, the current values every 10 minutes and every waypoint are then written to the recordings folder, including position and time. The setting is kept for the next start, and the status bar shows the state of the recording. Each program start, each time you switch it on and each *Reset track* begins a new file. A long recording continues in a new file after 24 hours or 200,000 entries, so that RadioTrail can open each of them. RadioTrail never deletes these files.
 - You restart the application as administrator. The session handoff file (see above) also contains the sightings. If recording is on, the elevated instance continues it in a new file in the same folder, even if you confirm with a different administrator account. The settings of that account do not change.
 
 The diagnostic log contains only lifecycle and error messages; no measurement data is written to it.
