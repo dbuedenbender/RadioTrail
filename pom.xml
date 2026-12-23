@@ -72,6 +72,13 @@
             <version>1.5.1</version>
             <scope>test</scope>
         </dependency>
+        <!-- ArchUnit pulls in slf4j-api; an explicit no-op provider keeps the test log free of SLF4J warnings -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-nop</artifactId>
+            <version>2.0.19</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
     <build>
         <resources>
