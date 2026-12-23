@@ -196,9 +196,9 @@ The archive contains the application jar, the Linux JavaFX natives, JNA, the leg
 
 ## Code signing
 
-Release builds are signed with the Windows SDK SignTool. The build signs `RadioTrail.exe` before it is put into the portable ZIP and the installer, then signs the installer EXE or MSI itself.
+Current releases are unsigned (see [Code signing policy](#code-signing-policy)). With `-Psign`, the build uses the Windows SDK SignTool: it signs `RadioTrail.exe` before it is put into the portable ZIP and the installer, then signs the installer EXE or MSI itself.
 
-Signing is opt-in via `-Psign` and needs credentials in the environment:
+`-Psign` needs credentials in the environment:
 
 ```powershell
 # Certificate file (PFX)

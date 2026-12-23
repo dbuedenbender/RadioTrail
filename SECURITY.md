@@ -43,7 +43,7 @@ example:
 
 The following are usually not security issues:
 
-- Windows SmartScreen warnings for unsigned local builds (official releases are signed),
+- Windows SmartScreen warnings: current releases and local builds are unsigned (see the [code signing policy](CODE_SIGNING_POLICY.md)),
 - missing code signing on builds you created yourself,
 - denial of service caused by a local user with administrator rights,
 - problems that require a compromised Windows installation.
