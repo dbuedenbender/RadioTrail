@@ -491,3 +491,87 @@
 .live-trend.warmer { -fx-text-fill: #16a34a; }
 .live-trend.colder { -fx-text-fill: #dc2626; }
 .plain-scroll, .plain-scroll > .viewport { -fx-background-color: transparent; -fx-background: transparent; }
+
+/* ---- Analysis: opened recording and comparison ---- */
+.recording-bar {
+    -fx-alignment: center-left;
+    -fx-spacing: 12;
+    -fx-padding: 8 12 8 14;
+    -fx-background-color: -color-accent-soft;
+    -fx-background-radius: 10;
+}
+.recording-name { -fx-font-weight: bold; -fx-text-fill: -color-accent-strong; }
+.comparison .kv-value:better { -fx-text-fill: #166534; }
+.comparison-chart .default-color1.chart-series-line { -fx-stroke: #d97706; }
+.comparison-chart .default-color1.chart-legend-item-symbol { -fx-background-color: #d97706; }
+/* ---- Recording, events ---- */
+.recording-indicator {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+    -fx-padding: 0 6 0 6;
+    -fx-graphic-text-gap: 7;
+    -fx-font-size: 12px;
+    -fx-text-fill: #b42318;
+}
+.recording-indicator:hover { -fx-underline: true; }
+.recording-indicator:focused { -fx-border-color: -color-accent; }
+.recording-dot {
+    -fx-min-width: 10;
+    -fx-min-height: 10;
+    -fx-max-width: 10;
+    -fx-max-height: 10;
+    -fx-background-radius: 5;
+    -fx-background-color: #dc2626;
+}
+.recording-dot.idle {
+    -fx-background-color: transparent;
+    -fx-border-color: #dc2626;
+    -fx-border-width: 2;
+    -fx-border-radius: 5;
+}
+.problem-text { -fx-text-fill: #b42318; -fx-font-weight: bold; }
+.event-dot {
+    -fx-min-width: 9;
+    -fx-min-height: 9;
+    -fx-max-width: 9;
+    -fx-max-height: 9;
+    -fx-background-radius: 5;
+}
+.event-dot.problem   { -fx-background-color: #d97706; }
+.event-dot.all-clear { -fx-background-color: #16a34a; }
+.event-message { -fx-fill: -color-text; }
+.event-list {
+    -fx-background-color: white;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4;
+}
+.event-list .list-cell { -fx-background-color: transparent; -fx-padding: 5 8 5 8; }
+.event-notices {
+    -fx-spacing: 8;
+    -fx-padding: 0 18 18 0;
+    -fx-min-width: 398;
+    -fx-max-width: 398;
+}
+.event-notice {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 10;
+    -fx-padding: 11 8 11 14;
+    -fx-spacing: 10;
+    -fx-alignment: center-left;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.25), 18, 0, 0, 4);
+}
+.event-notice.problem   { -fx-background-color: #fffbeb; -fx-border-color: #f59e0b; }
+.event-notice.all-clear { -fx-background-color: #f0fdf4; -fx-border-color: #86efac; }
+.event-notice-close {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+    -fx-padding: 3 8 3 8;
+    -fx-text-fill: -color-muted;
+}
+.event-notice-close:hover { -fx-text-fill: -color-text; -fx-background-color: rgba(15, 23, 42, 0.07); }

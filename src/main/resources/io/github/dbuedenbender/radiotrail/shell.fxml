@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.ToggleButton?>
@@ -84,7 +85,12 @@
         </VBox>
     </left>
     <center>
-        <StackPane fx:id="content" />
+        <StackPane>
+            <children>
+                <StackPane fx:id="content" />
+                <VBox fx:id="noticeBox" styleClass="event-notices" maxHeight="-Infinity" pickOnBounds="false" StackPane.alignment="BOTTOM_RIGHT" />
+            </children>
+        </StackPane>
     </center>
     <bottom>
         <HBox styleClass="status-bar">
@@ -92,6 +98,10 @@
                 <Region fx:id="statusDot" styleClass="status-dot" />
                 <Label fx:id="statusText" />
                 <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="recordingIndicator" styleClass="recording-indicator" minWidth="-Infinity" onAction="#showOverview">
+                    <graphic><Region fx:id="recordingDot" styleClass="recording-dot" /></graphic>
+                    <tooltip><Tooltip wrapText="true" maxWidth="380.0" /></tooltip>
+                </Button>
                 <Label fx:id="fixInfo">
                     <tooltip><Tooltip text="%shell.fixInfo.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                 </Label>

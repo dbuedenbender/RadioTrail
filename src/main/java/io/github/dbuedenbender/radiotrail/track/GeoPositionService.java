@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -23,6 +24,7 @@ public final class GeoPositionService implements ManagedService {
 
     /** Maximum number of stored samples (2 h at 1 Hz). */
     static final int MAX_HISTORY = 7200;
+    static final int MAX_WAYPOINTS = 1000;
     private static final long RETRY_MS = 10_000;
     /** Without a new fix for this long, the position no longer counts as current. */
     static final Duration CURRENT_FOR = Duration.ofSeconds(60);
@@ -41,6 +43,8 @@ public final class GeoPositionService implements ManagedService {
     private final TrackCalculator trackCalculator = new TrackCalculator();
     private final HistoryBuffer<Sample> history = new HistoryBuffer<>(MAX_HISTORY);
     private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
+    private final List<TrackListener> trackListeners = new CopyOnWriteArrayList<>();
+    private final HistoryBuffer<Waypoint> waypoints = new HistoryBuffer<>(MAX_WAYPOINTS);
     private volatile Fix fix;
     /** Last fix that was new, for {@link #currentFix()}; null as soon as a read fails. */
     private volatile Fresh fresh;
@@ -83,6 +87,34 @@ public final class GeoPositionService implements ManagedService {
 
     public void removeListener(Runnable listener) {
         listeners.remove(listener);
+    }
+
+    /** Receives new samples, waypoints and resets, but not restored data. */
+    public void addTrackListener(TrackListener listener) {
+        trackListeners.add(listener);
+    }
+
+    /** Marks the place of the fix, usually {@link #currentFix()} at the given time. */
+    public void addWaypoint(Fix here, Instant time, String note) {
+        Waypoint waypoint = new Waypoint(time, here.latitude(), here.longitude(), here.errorRadiusMeters(), note);
+        waypoints.add(waypoint);
+        notifyTrack(listener -> listener.waypoint(waypoint));
+        changed();
+    }
+
+    /** Waypoints since start or the last reset, oldest first. */
+    public List<Waypoint> waypoints() {
+        return waypoints.snapshot();
+    }
+
+    private void notifyTrack(Consumer<TrackListener> call) {
+        for (TrackListener listener : trackListeners) {
+            try {
+                call.accept(listener);
+            } catch (RuntimeException e) {
+                Diagnostics.error("Track listener failed", e);
+            }
+        }
     }
 
     /** Source of the Wi-Fi values written into each sample. */
@@ -149,7 +181,8 @@ public final class GeoPositionService implements ManagedService {
      * Restores saved samples (after the restart with admin rights). The track is recalculated from the
      * fixes. Call before the service is started.
      */
-    public void restore(List<Sample> samples) {
+    public void restore(List<Sample> samples, List<Waypoint> savedWaypoints) {
+        savedWaypoints.forEach(waypoints::add);
         Motion restored = null;
         if (!samples.isEmpty()) {
             // The poller works with System.nanoTime(); shift the saved times onto the same time base
@@ -168,10 +201,12 @@ public final class GeoPositionService implements ManagedService {
         changed();
     }
 
-    /** Resets distance, track and samples. */
+    /** Resets distance, track, samples and waypoints. */
     public void resetTrack() {
         motion = trackCalculator.reset();
         history.clear();
+        waypoints.clear();
+        notifyTrack(TrackListener::reset);
         changed();
     }
 
@@ -262,6 +297,7 @@ public final class GeoPositionService implements ManagedService {
     /** Adds a sample to the history and determines the time to the first fix. */
     void record(Sample sample) {
         addSample(sample);
+        notifyTrack(listener -> listener.sample(sample));
         if (startedAt != null) {
             Duration sinceStart = Duration.between(startedAt, sample.receivedAt());
             if (timeToFirstFix == null) {

@@ -2,10 +2,14 @@
 
 <?import io.github.dbuedenbender.radiotrail.ui.widgets.DopIndicator?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Spinner?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -24,6 +28,7 @@
                     </children>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="waypointButton" minWidth="-Infinity" text="%waypoint.add" onAction="#addWaypoint" />
                 <Button minWidth="-Infinity" text="%primary.reset" onAction="#resetTrack">
                     <tooltip><Tooltip text="%primary.reset.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                 </Button>
@@ -124,6 +129,10 @@
                                     <tooltip><Tooltip text="%primary.distance.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                                 </Label>
                                 <Label fx:id="distanceLabel" styleClass="kv-value" GridPane.rowIndex="2" GridPane.columnIndex="1" />
+                                <Label text="%shell.waypoints" styleClass="kv-key" GridPane.rowIndex="3" GridPane.columnIndex="0">
+                                    <tooltip><Tooltip text="%shell.waypoints.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="waypointsLabel" styleClass="kv-value" GridPane.rowIndex="3" GridPane.columnIndex="1" />
                             </children>
                         </GridPane>
                     </children>
@@ -147,6 +156,64 @@
                                 <Label fx:id="timestampLabel" styleClass="kv-value" GridPane.rowIndex="1" GridPane.columnIndex="1" />
                             </children>
                         </GridPane>
+                    </children>
+                </VBox>
+                <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="0" GridPane.rowIndex="3" GridPane.columnSpan="2">
+                    <children>
+                        <Label text="%rec.card" styleClass="card-title" />
+                        <HBox alignment="CENTER_LEFT" spacing="12.0">
+                            <children>
+                                <CheckBox fx:id="recordBox" minWidth="-Infinity" text="%rec.enable" onAction="#toggleRecording">
+                                    <tooltip><Tooltip text="%rec.enable.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </CheckBox>
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Button minWidth="-Infinity" text="%rec.folder" onAction="#openRecordings">
+                                    <tooltip><Tooltip text="%rec.folder.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Button>
+                            </children>
+                        </HBox>
+                        <Label fx:id="recordHint" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                        <HBox fx:id="recordFileRow" spacing="16.0">
+                            <children>
+                                <Label text="%rec.file" styleClass="kv-key" minWidth="-Infinity">
+                                    <tooltip><Tooltip text="%rec.file.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </Label>
+                                <Label fx:id="recordFile" styleClass="kv-value" />
+                            </children>
+                        </HBox>
+                        <Label fx:id="recordError" styleClass="problem-text" wrapText="true" minHeight="-Infinity" />
+                        <Label fx:id="recordGap" styleClass="problem-text" wrapText="true" minHeight="-Infinity" />
+                        <Label fx:id="folderError" styleClass="problem-text" wrapText="true" minHeight="-Infinity" />
+                    </children>
+                </VBox>
+                <VBox styleClass="card" spacing="10.0" GridPane.columnIndex="0" GridPane.rowIndex="4" GridPane.columnSpan="2">
+                    <children>
+                        <Label text="%events.card" styleClass="card-title" />
+                        <Label text="%events.hint" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                        <FlowPane hgap="24.0" vgap="8.0" prefWrapLength="640.0" rowValignment="CENTER">
+                            <children>
+                                <CheckBox fx:id="fixLostBox" text="%events.fixLost" onAction="#changeEvents">
+                                    <tooltip><Tooltip text="%events.fixLost.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </CheckBox>
+                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                    <children>
+                                        <CheckBox fx:id="accuracyBox" text="%events.accuracy" onAction="#changeEvents">
+                                            <tooltip><Tooltip text="%events.accuracy.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                        </CheckBox>
+                                        <Spinner fx:id="limitSpinner" accessibleText="%events.limit.name" editable="true" prefWidth="95.0">
+                                            <tooltip><Tooltip text="%events.limit.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                        </Spinner>
+                                        <Label text="%events.limit.unit" />
+                                    </children>
+                                </HBox>
+                                <CheckBox fx:id="wifiBox" text="%events.wifi" onAction="#changeEvents">
+                                    <tooltip><Tooltip text="%events.wifi.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                </CheckBox>
+                            </children>
+                        </FlowPane>
+                        <ListView fx:id="eventList" accessibleText="%events.list.name" styleClass="event-list" prefHeight="170.0">
+                            <tooltip><Tooltip text="%events.list.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </ListView>
                     </children>
                 </VBox>
             </children>

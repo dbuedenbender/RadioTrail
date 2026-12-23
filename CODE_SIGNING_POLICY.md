@@ -51,7 +51,13 @@ RadioTrail has no telemetry, no user account and no automatic update check. Whil
 | Esri map tiles (`server.arcgisonline.com`) | Map display | Tile coordinates and your IP address |
 | A local NTP server (optional, off by default) | Time synchronization | Standard NTP requests |
 
-The app sends no other data to any networked system unless you ask it to. Recorded measurements stay on your computer until you export them yourself as GPX or CSV.
+The app sends no other data to any networked system unless you ask it to. Measurements stay on your computer.
+
+RadioTrail keeps measurement points and waypoints in memory while it runs. It writes them to disk only in these cases:
+
+- You export them as GPX or CSV.
+- You switch on continuous recording. It is off by default, and the choice is kept for the next start. Every new measurement point and waypoint, including its position and time, is then written to a CSV file in `%LOCALAPPDATA%\RadioTrail\recordings` (Linux: `~/.radiotrail/recordings`). RadioTrail never deletes or uploads these files.
+- You restart it as administrator. They are then written to a file in the temp folder, which the new instance deletes after reading it.
 
 ## Verifying a signature
 

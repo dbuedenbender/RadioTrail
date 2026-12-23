@@ -6,12 +6,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Analysis: open saved measurements (GPX from any program, CSV with measurement points from RadioTrail) and view them on the Analysis and Map pages.
+- Analysis: comparison of two measurements with key figures and curves.
+- Map: the track can be coloured by the signal of the PC's own Wi-Fi connection.
+- Continuous recording to CSV files in `%LOCALAPPDATA%\RadioTrail\recordings` (Linux: `~/.radiotrail/recordings`). Off by default; the files stay until you delete them.
+- Waypoints with an optional note (`Ctrl+M`), shown on the map and included in GPX and CSV exports. "Reset track" deletes them as well.
+- Events: hints and a list for a lost position, an accuracy worse than a chosen limit, and Wi-Fi connection changes.
+
 ### Changed
 
+- CSV exports of measurement points have one more column at the end for waypoints. GPX exports also contain accuracy, speed, Wi-Fi signal and other values as extensions.
 - Suggested export file names contain the date in ISO format and the time to the minute, e.g. `radiotrail_2026-12-23_1643.csv`.
 
 ### Fixed
 
+- Help: the path of the log folder was shown without backslashes.
 - Exporting to a file that is open in another program showed the path of a temporary file instead of the cause.
 - The status bar was cut off at the minimum window height.
 - Position corrections after the start were counted as distance (over 100 m at standstill). They are now checked against the speed measured by the receiver; a few metres can still remain.

@@ -12,8 +12,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javafx.scene.Node;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 
@@ -93,7 +91,7 @@ public final class ExportDialog {
         Format format = choose(file.getName(), chooser.getSelectedExtensionFilter(), formats);
         Target target = target(file.toPath(), format);
         String name = fileName(target.file());
-        if (target.confirmOverwrite() && !confirmOverwrite(anchor, name)) {
+        if (target.confirmOverwrite() && !Dialogs.confirm(anchor, I18n.t(titleKey), I18n.t("export.overwrite", name))) {
             return;
         }
         try {
@@ -140,14 +138,6 @@ public final class ExportDialog {
     private static String fileName(Path file) {
         Path name = file.getFileName();
         return name != null ? name.toString() : file.toString();
-    }
-
-    private static boolean confirmOverwrite(Node anchor, String fileName) {
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION, I18n.t("export.overwrite", fileName),
-                ButtonType.OK, ButtonType.CANCEL);
-        alert.initOwner(anchor.getScene().getWindow());
-        alert.setHeaderText(null);
-        return alert.showAndWait().filter(ButtonType.OK::equals).isPresent();
     }
 
     /**

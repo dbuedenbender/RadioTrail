@@ -8,6 +8,7 @@ import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothService;
 import io.github.dbuedenbender.radiotrail.bluetooth.GattReader;
 import io.github.dbuedenbender.radiotrail.cellular.CellularScanner;
 import io.github.dbuedenbender.radiotrail.cellular.CellularService;
+import io.github.dbuedenbender.radiotrail.events.EventMonitor;
 import io.github.dbuedenbender.radiotrail.gnss.GnssService;
 import io.github.dbuedenbender.radiotrail.gnss.WindowsSatelliteSource;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
@@ -18,10 +19,15 @@ import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 import io.github.dbuedenbender.radiotrail.time.SntpServer;
 import io.github.dbuedenbender.radiotrail.track.GeoPositionService;
 import io.github.dbuedenbender.radiotrail.track.RadioContext;
+import io.github.dbuedenbender.radiotrail.track.TrackRecorder;
 import io.github.dbuedenbender.radiotrail.ui.AppContext;
 import io.github.dbuedenbender.radiotrail.ui.Navigator;
+import io.github.dbuedenbender.radiotrail.ui.model.EventModel;
 import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
+import io.github.dbuedenbender.radiotrail.ui.model.RecorderModel;
+import io.github.dbuedenbender.radiotrail.ui.model.RecordingModel;
 import io.github.dbuedenbender.radiotrail.ui.model.ServiceModel;
+import io.github.dbuedenbender.radiotrail.ui.widgets.WaypointDialog;
 import io.github.dbuedenbender.radiotrail.wifi.WifiScanner;
 import io.github.dbuedenbender.radiotrail.wifi.WifiService;
 import io.github.dbuedenbender.radiotrail.wifi.WifiSnapshot;
@@ -31,6 +37,7 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -50,6 +57,8 @@ public class App extends Application {
     private GnssService gnss;
     private MapService maps;
     private SntpServer timeServer;
+    private TrackRecorder recorder;
+    private EventMonitor events;
     private ServiceHost services;
     private AppContext context;
 
@@ -60,7 +69,8 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         Diagnostics.log("Starting UI");
-        createServices();
+        RestartArguments arguments = RestartArguments.parse(getParameters().getRaw());
+        createServices(arguments.recordings());
         services.start("maps");
 
         Navigator navigator = new Navigator(stage, context);
@@ -73,8 +83,11 @@ public class App extends Application {
                 throw new UncheckedIOException(e);
             }
         });
+        // On the scene, not in a view: works everywhere and survives the language change
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.M, KeyCombination.CONTROL_DOWN),
+                () -> WaypointDialog.run(scene.getRoot(), context.position(),
+                        context.recordings().openedProperty().get()));
         // After the restart with admin rights: restore the saved measurement data and open the requested view
-        RestartArguments arguments = RestartArguments.parse(getParameters().getRaw());
         if (arguments.restoreFile() != null) {
             restoreSession(arguments.restoreFile(), arguments.restoreSha256());
         }
@@ -92,8 +105,12 @@ public class App extends Application {
         Diagnostics.log("UI and services started");
     }
 
-    /** Services with the Windows sources; the models attach before the start so that no result is lost. */
-    private void createServices() {
+    /**
+     * Services with the Windows sources; the models attach before the start so that no result is lost.
+     *
+     * @param recordings folder in which the instance before the restart was recording, null if it was not
+     */
+    private void createServices(Path recordings) {
         position = new GeoPositionService(WindowsLocation::new, 1000);
         wifi = new WifiService(WifiScanner::new);
         bluetooth = new BluetoothService(BluetoothScanner::new, GattReader::read, position::currentFix);
@@ -101,19 +118,34 @@ public class App extends Application {
         gnss = new GnssService(WindowsSatelliteSource::new, Elevation.isElevated());
         maps = new MapService();
         timeServer = new SntpServer(gnss.clock());
+        // The own folder means the same account, whose setting is already on and should follow later changes
+        recorder = recordings == null || recordings.equals(recordingFolder())
+                ? new TrackRecorder(recordingFolder()) : TrackRecorder.forThisRun(recordings);
+        events = new EventMonitor(position::currentFix, wifi::latest);
+        position.addTrackListener(recorder);
         // The NTP server is opt-in from the satellite page; only its stop is managed here.
         services = new ServiceHost()
                 .register("maps", maps)
                 .register("time-server", () -> { }, timeServer::stop)
+                .register("recorder", recorder)
                 .register("position", position)
                 .register("wifi", wifi)
                 .register("bluetooth", bluetooth)
                 .register("cellular", cellular)
-                .register("gnss", gnss);
+                .register("gnss", gnss)
+                .register("events", events);
         position.setRadioContext(() -> radioContext(wifi.latest()));
         context = new AppContext(new PositionModel(position), new ServiceModel<>(wifi), new ServiceModel<>(bluetooth),
                 new ServiceModel<>(cellular), new ServiceModel<>(gnss), maps,
-                new SessionStore(position, bluetooth, cellular), timeServer);
+                new SessionStore(position, bluetooth, cellular), timeServer,
+                recorder, events, new RecordingModel(),
+                new RecorderModel(recorder), new EventModel(events));
+    }
+
+    private static Path recordingFolder() {
+        String local = System.getenv("LOCALAPPDATA");
+        return local != null ? Path.of(local, "RadioTrail", "recordings")
+                : Path.of(System.getProperty("user.home"), ".radiotrail", "recordings");
     }
 
     @Override

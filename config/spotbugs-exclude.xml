@@ -106,4 +106,43 @@
         <Class name="io.github.dbuedenbender.radiotrail.map.TileServer$Result"/>
         <Bug pattern="EI_EXPOSE_REP2"/>
     </Match>
+
+    <!-- AppContext only carries the shared services and models; RecordingModel exposes its writable JavaFX properties. -->
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.AppContext"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.AppContext"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.PositionModel"/>
+        <Method name="waypoints"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.RecordingModel"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.RecorderModel"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.EventModel"/>
+        <Method name="&lt;init&gt;"/>
+        <Bug pattern="EI_EXPOSE_REP2"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.EventModel"/>
+        <Method name="events"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
+    <Match>
+        <Class name="io.github.dbuedenbender.radiotrail.ui.model.EventModel"/>
+        <Method name="notices"/>
+        <Bug pattern="EI_EXPOSE_REP"/>
+    </Match>
 </FindBugsFilter>

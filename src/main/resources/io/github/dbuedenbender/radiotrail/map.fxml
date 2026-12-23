@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -10,6 +14,9 @@
 <?import javafx.scene.web.WebView?>
 
 <VBox styleClass="view" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.MapController">
+    <fx:define>
+        <ToggleGroup fx:id="colouring" />
+    </fx:define>
     <children>
         <HBox styleClass="view-header">
             <children>
@@ -20,6 +27,24 @@
                     </children>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS" />
+                <Button fx:id="waypointButton" text="%waypoint.add" minWidth="-Infinity" onAction="#addWaypoint" />
+            </children>
+        </HBox>
+        <FlowPane hgap="14.0" vgap="6.0">
+            <children>
+                <HBox spacing="8.0">
+                    <children>
+                        <Label text="%map.colour" minWidth="-Infinity">
+                            <tooltip><Tooltip text="%map.colour.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </Label>
+                        <RadioButton text="%map.colour.accuracy" selected="true" minWidth="-Infinity" toggleGroup="$colouring" onAction="#changeColouring">
+                            <tooltip><Tooltip text="%map.colour.accuracy.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </RadioButton>
+                        <RadioButton fx:id="signalChoice" text="%map.colour.signal" minWidth="-Infinity" toggleGroup="$colouring" onAction="#changeColouring">
+                            <tooltip><Tooltip text="%map.colour.signal.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </RadioButton>
+                    </children>
+                </HBox>
                 <CheckBox fx:id="followToggle" text="%map.follow" selected="true" minWidth="-Infinity" onAction="#toggleFollow">
                     <tooltip><Tooltip text="%map.follow.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                 </CheckBox>
@@ -29,6 +54,21 @@
                 <CheckBox fx:id="bleToggle" text="%map.ble" minWidth="-Infinity" onAction="#toggleBle">
                     <tooltip><Tooltip text="%map.ble.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                 </CheckBox>
+            </children>
+        </FlowPane>
+        <HBox fx:id="recordingBar" spacing="12.0" alignment="CENTER_LEFT" visible="false">
+            <children>
+                <VBox spacing="2.0" minWidth="0.0" HBox.hgrow="ALWAYS">
+                    <children>
+                        <Label fx:id="recordingLabel" minWidth="0.0">
+                            <tooltip><Tooltip wrapText="true" maxWidth="380.0" /></tooltip>
+                        </Label>
+                        <Label fx:id="recordingHint" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                    </children>
+                </VBox>
+                <Button styleClass="button, primary" text="%analysis.back" minWidth="-Infinity" onAction="#backToLive">
+                    <tooltip><Tooltip text="%analysis.back.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                </Button>
             </children>
         </HBox>
         <StackPane styleClass="card, map-card" VBox.vgrow="ALWAYS">

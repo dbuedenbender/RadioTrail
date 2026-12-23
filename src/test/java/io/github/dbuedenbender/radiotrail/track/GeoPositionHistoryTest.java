@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -71,9 +72,39 @@ class GeoPositionHistoryTest {
         assertEquals(0, service.motion().distanceMeters());
     }
 
+    /** The user types a note after the fix was taken; what happens in between must not move or lose the waypoint. */
+    @Test
+    void waypointKeepsTheGivenPlaceAndTimeEvenAfterAReset() {
+        List<Waypoint> reported = new ArrayList<>();
+        service.addTrackListener(new TrackListener() {
+            @Override
+            public void sample(Sample sample) {
+            }
+
+            @Override
+            public void waypoint(Waypoint waypoint) {
+                reported.add(waypoint);
+            }
+
+            @Override
+            public void reset() {
+            }
+        });
+        Fix here = TestFixes.at(50, 8, 5, START);
+        assertNull(service.currentFix());
+        service.record(sample(10, PositionSource.SATELLITE));
+        service.resetTrack();
+
+        service.addWaypoint(here, START.plusSeconds(1), " Gate ");
+
+        List<Waypoint> expected = List.of(new Waypoint(START.plusSeconds(1), 50, 8, 5, "Gate"));
+        assertEquals(expected, service.waypoints());
+        assertEquals(expected, reported);
+    }
+
     @Test
     void trackContinuesAfterRestore() {
-        service.restore(List.of(sample(0, PositionSource.SATELLITE), sample(1, PositionSource.SATELLITE)));
+        service.restore(List.of(sample(0, PositionSource.SATELLITE), sample(1, PositionSource.SATELLITE)), List.of());
         assertEquals(2, service.history().size());
 
         // about 70 m further north; the second fix confirms the movement

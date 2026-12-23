@@ -16,6 +16,7 @@ import io.github.dbuedenbender.radiotrail.gnss.Satellite;
 import io.github.dbuedenbender.radiotrail.gnss.SatelliteTracker;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.time.SntpServer;
+import io.github.dbuedenbender.radiotrail.track.TrackRecorder;
 import io.github.dbuedenbender.radiotrail.admin.Elevation;
 import io.github.dbuedenbender.radiotrail.admin.RestartArguments;
 import io.github.dbuedenbender.radiotrail.admin.SessionStore;
@@ -91,6 +92,7 @@ public class SatelliteController implements ViewLifecycle {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS").withZone(ZoneOffset.UTC);
 
     private final SntpServer timeServer;
+    private final TrackRecorder recorder;
     private final Timeline timeTicker = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> showTime()));
     private String ntpError;
     private Map<Integer, SatelliteTracker.Stats> stats = Map.of();
@@ -100,6 +102,7 @@ public class SatelliteController implements ViewLifecycle {
         this.gnss = context.gnss();
         this.sessions = context.sessions();
         this.timeServer = context.timeServer();
+        this.recorder = context.recorder();
     }
 
     @FXML
@@ -372,12 +375,13 @@ public class SatelliteController implements ViewLifecycle {
             statusLabel.setText(I18n.t("gnss.elevate.saveFailed", String.valueOf(e.getMessage())));
             return;
         }
+        Path recordings = recorder.enabled() ? recorder.folder() : null;
         elevating = true;
         statusLabel.setText(I18n.t("gnss.elevate.asking"));
         // ShellExecute only returns once the UAC prompt is answered; on the FX thread the window would freeze
         Thread.ofPlatform().daemon().name("elevate").start(() -> {
             boolean started = Elevation.relaunchElevated(
-                    new RestartArguments("satellites", session, sha256).toList());
+                    new RestartArguments("satellites", session, sha256, recordings).toList());
             Platform.runLater(() -> elevated(started, session));
         });
     }

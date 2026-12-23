@@ -3,6 +3,7 @@ module io.github.dbuedenbender.radiotrail {
     requires javafx.fxml;
     requires javafx.web;
     requires java.prefs;
+    requires java.xml;
     requires java.net.http;
     requires jdk.httpserver;
     requires com.sun.jna;

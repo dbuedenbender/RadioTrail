@@ -76,6 +76,8 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 | **Check GNSS reception at a site** | The sky plot shows every satellite and, over time, which part of the sky is blocked by buildings or trees. |
 | **Plan a Wi-Fi installation** | See every access point, channel usage on 2.4, 5 and 6 GHz, and which networks support Wi-Fi 6/7 or roaming. |
 | **Map coverage along a route** | Drive or walk a route and RadioTrail marks where each beacon, each Bluetooth device with a fixed address and each cell was received best. Export as GPX for Google Earth or QGIS, or as CSV for Excel. |
+| **Check Wi-Fi coverage on site** | Walk through the area while connected: the map colours your track by the signal of your own Wi-Fi connection. |
+| **Compare two measurements** | Open two GPX or CSV files, or one next to the running measurement, for example to compare two receivers. |
 | **Get a time source without internet** | RadioTrail can serve the GNSS time as an NTP server to other computers on your network. |
 
 ## Highlights
@@ -83,7 +85,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 - **Works with what you have.** Uses the GNSS module, Wi-Fi and Bluetooth adapters and the mobile broadband modem built into many business laptops. Whatever is missing is simply skipped.
 - **Measures, does not guess.** Accuracy, DOP, CEP50 and 2DRMS show how reliable a position is; jitter while standing still is not counted as distance.
 - **Offline map.** Every map tile you have viewed is cached for 30 days, so the map keeps working in the field. Without any cached tiles a built-in world map is shown.
-- **Private by design.** Measurements stay in memory until you export them. No telemetry, no update check, no account.
+- **Private by design.** Measurements stay in memory unless you export them or switch on continuous recording, which is off by default and writes to a local folder. No telemetry, no update check, no account.
 - **German and English**, switchable at any time while measuring.
 
 ## Get started
@@ -98,7 +100,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 
 2. Enable *Settings > Privacy & security > Location*, including location access for desktop apps.
 3. Start RadioTrail. Positioning starts immediately; go near a window for the first satellite fix.
-4. For the individual satellites, click **Restart as administrator** on the *Satellites* page. Windows only hands satellite data to elevated programs; your recorded points are kept.
+4. For the individual satellites, click **Restart as administrator** on the *Satellites* page. Windows only hands satellite data to elevated programs; your measurement points, waypoints and sightings are kept.
 
 On Linux, build and run the preview bundle described in [Linux (preview)](#linux-preview).
 
@@ -107,6 +109,22 @@ The official release builds are currently unsigned: the application to the SignP
 **Project status:** version 0.1.1, early public release. Windows 10/11 on x64 is fully supported; a Linux x64 preview bundle is available (see [Linux (preview)](#linux-preview)). Feedback and bug reports are welcome, see [Support](#support).
 
 The user interface is German on Windows systems whose display language is German and English on all others. The language can be switched in the application; that choice is saved and wins over the system language.
+
+## Recording, waypoints and comparison
+
+- **Waypoints:** *Add waypoint* on the *Overview* and *Map* pages, or `Ctrl+M` in every view, marks the current position with an optional note. Waypoints appear on the map and in GPX and CSV exports. *Reset track* deletes them together with the track.
+- **Continuous recording:** *Record continuously* on the *Overview* page writes every new measurement point and waypoint to a CSV file immediately, so a crash does not lose the measurement. It is off by default; see [Data](#data) for the folder.
+- **Events:** the *Overview* page lists a lost position, an accuracy worse than a limit you set, and changes of the Wi-Fi connection. A hint also appears briefly in the window. Only *Position lost* is on by default.
+- **Opening files:** *Open…* on the *Analysis* page shows a saved measurement on the *Analysis* and *Map* pages while the running one continues in the background.
+- **Comparison:** the *Comparison* tab on the *Analysis* page puts the measurement shown next to a second one from a file.
+- **Wi-Fi coverage:** *Wi-Fi signal* next to *Track colour* on the *Map* page colours the track by signal strength.
+
+Limits:
+
+- RadioTrail opens GPX files from any program and its own CSV files with measurement points, up to 200 MB and 250,000 points. Other CSV files, including its exports of access points and sightings, cannot be opened.
+- Coverage uses the signal of the PC's own Wi-Fi connection. It does not map the other visible networks, and places without a connection or with an unknown signal are grey.
+- If an opened GPX file contains several tracks or segments, the map connects their ends with straight lines, even across gaps. The distance does not include these gaps.
+- The running measurement keeps the latest 7200 measurement points (2 hours at one per second) and 1000 waypoints. Recordings do not have this limit, but they only contain what was measured while recording was on.
 
 ---
 
@@ -174,7 +192,7 @@ It copies the bundle to `~/.local/share/RadioTrail`, creates the launcher `~/.lo
 
 The archive contains the application jar, the Linux JavaFX natives, JNA, the legal notices and a launcher. It does not bundle a Java runtime, so Linux users need Java 25 or newer installed. Extract it and start it with `./bin/RadioTrail`. The `Linux build` GitHub Actions workflow runs the same steps on `ubuntu-latest` and uploads the bundle as an artifact.
 
-**Scope:** on Linux the UI, map, exports, language switching and diagnostics work. The radio hardware backends (GNSS, Wi-Fi, Bluetooth, cellular) currently call Windows APIs, so those pages report that their source is unavailable until Linux backends are implemented (see [issue #7](https://github.com/dbuedenbender/RadioTrail/issues/7)).
+**Scope:** on Linux the UI, map, exports, opening and comparing saved measurements, language switching and diagnostics work. The radio hardware backends (GNSS, Wi-Fi, Bluetooth, cellular) currently call Windows APIs, so those pages report that their source is unavailable until Linux backends are implemented (see [issue #7](https://github.com/dbuedenbender/RadioTrail/issues/7)).
 
 ## Code signing
 
@@ -213,7 +231,7 @@ The EXE installer installs per user (`--win-per-user-install`), so no administra
 
 For a per-machine EXE installer (requires administrator rights), remove `--win-per-user-install` from the `jpackage-installer` execution in `pom.xml`.
 
-The application itself runs without administrator rights. Only the satellite view needs them: Windows hands out individual satellites only to programs running as administrator; without that you get position and DOP only. "Restart as administrator" relaunches the application elevated and keeps recorded points and sightings.
+The application itself runs without administrator rights. Only the satellite view needs them: Windows hands out individual satellites only to programs running as administrator; without that you get position and DOP only. "Restart as administrator" relaunches the application elevated and keeps measurement points, waypoints and sightings.
 
 Position and Wi-Fi scanning require location access for desktop apps to be enabled under *Privacy & security > Location* in Windows settings.
 
@@ -223,10 +241,18 @@ Position and Wi-Fi scanning require location access for desktop apps to be enabl
 |---|---|
 | Map tile cache | `%LOCALAPPDATA%\RadioTrail\tiles` (Linux: `~/.radiotrail/tiles`) |
 | Diagnostic log | `%LOCALAPPDATA%\RadioTrail\logs` (Linux: `~/.radiotrail/logs`) |
+| Continuous recordings (optional, off by default) | `%LOCALAPPDATA%\RadioTrail\recordings\radiotrail_*.csv` (Linux: `~/.radiotrail/recordings`), kept until you delete them |
+| Recording and event settings | Registry, `track` and `events` under `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail` (Linux: Java Preferences under `~/.java/.userPrefs/`) |
 | Language setting | Registry, `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail\i18n` (Linux: Java Preferences under `~/.java/.userPrefs/`) |
 | Session handoff on *Restart as administrator* | `%TEMP%\radiotrail-session-*.bin`, deleted by the elevated instance after reading (Windows only) |
 
-Measurement points are kept in memory only. They are written to disk when you export them, and briefly when you restart the application as administrator (see above). The diagnostic log contains only lifecycle and error messages; no measurement data is written to it.
+Measurement points and waypoints are kept in memory. They are written to disk only in these cases:
+
+- You export them. For more than 10,000 points, the export is first prepared in a temporary file (`%TEMP%\radiotrail-export-*`), which is deleted afterwards.
+- You switch on *Record continuously*. Every new measurement point and waypoint, including its position and time, is then written to the recordings folder. The setting is kept for the next start, and the status bar shows the state of the recording. Each program start, each time you switch it on and each *Reset track* begins a new file. A long recording continues in a new file after 24 hours or 200,000 entries, so that RadioTrail can open each of them. RadioTrail never deletes these files.
+- You restart the application as administrator. The session handoff file (see above) also contains the sightings. If recording is on, the elevated instance continues it in a new file in the same folder, even if you confirm with a different administrator account. The settings of that account do not change.
+
+The diagnostic log contains only lifecycle and error messages; no measurement data is written to it.
 
 ## Exported altitudes
 

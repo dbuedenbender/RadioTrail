@@ -14,19 +14,36 @@ import io.github.dbuedenbender.radiotrail.sightings.Sighting;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.location.Fix;
 import io.github.dbuedenbender.radiotrail.map.MapService;
+import io.github.dbuedenbender.radiotrail.support.Diagnostics;
 import io.github.dbuedenbender.radiotrail.track.Motion;
+import io.github.dbuedenbender.radiotrail.track.Recording;
+import io.github.dbuedenbender.radiotrail.track.Sample;
+import io.github.dbuedenbender.radiotrail.track.Waypoint;
+import io.github.dbuedenbender.radiotrail.ui.model.RecordingModel;
+import io.github.dbuedenbender.radiotrail.ui.present.RecordingTrack;
+import io.github.dbuedenbender.radiotrail.ui.present.TrackColouring;
+import io.github.dbuedenbender.radiotrail.ui.present.TrackPlaces;
+import io.github.dbuedenbender.radiotrail.ui.widgets.WaypointDialog;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import javafx.application.Platform;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
 import javafx.concurrent.Worker;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.layout.HBox;
 import javafx.scene.web.WebEngine;
 import javafx.scene.web.WebView;
 
-/** Map (Leaflet in a WebView) with position, accuracy circle, track and Bluetooth sighting locations. */
+/**
+ * Map (Leaflet in a WebView) with position, accuracy circle, track, waypoints and Bluetooth sighting locations.
+ * An opened recording replaces the track and the waypoints of the running measurement.
+ */
 public class MapController implements ViewLifecycle {
 
     @FXML
@@ -39,19 +56,52 @@ public class MapController implements ViewLifecycle {
     private CheckBox cellToggle;
     @FXML
     private CheckBox followToggle;
+    @FXML
+    private RadioButton signalChoice;
+    @FXML
+    private Button waypointButton;
+    @FXML
+    private HBox recordingBar;
+    @FXML
+    private Label recordingLabel;
+    @FXML
+    private Label recordingHint;
+
+    /** Content that the map shows or that is being prepared; opened is null for the live measurement. */
+    private record Shown(Recording opened, Recording comparison, TrackColouring colouring) {
+    }
+
+    /** @param waypoints number of waypoints contained in the script */
+    private record Prepared(String script, int waypoints) {
+    }
 
     private final PositionModel service;
     private final ServiceModel<BluetoothSnapshot, BluetoothSample, BluetoothService> bluetooth;
     private final ServiceModel<CellularSnapshot, CellularService.Sample, CellularService> cellular;
     private final MapService maps;
+    private final RecordingModel recordings;
     private final ChangeListener<Fix> fixListener = (obs, oldFix, newFix) -> showFix(newFix);
-    private final ChangeListener<Motion> motionListener = (obs, oldMotion, newMotion) -> showTrack(newMotion);
+    private final ChangeListener<Motion> motionListener = (obs, oldMotion, newMotion) -> showLiveTrack();
+    private final ListChangeListener<Sample> historyListener = change -> showLiveTrack();
+    private final ListChangeListener<Waypoint> waypointListener = change -> showLiveWaypoints();
+    private final ChangeListener<Recording> recordingListener = (obs, oldRecording, newRecording) -> showContent();
+    private final TrackPlaces coverage = new TrackPlaces(TrackColouring.SIGNAL);
     /** Sighting locations change with every Bluetooth pass (every 3 s). */
     private final ChangeListener<BluetoothSnapshot> bleListener = (obs, oldSnapshot, newSnapshot) -> showSightings();
     private final ChangeListener<CellularSnapshot> cellListener = (obs, oldSnapshot, newSnapshot) -> showCellSightings();
     private boolean mapReady;
     private boolean visible;
+    /** Null while the map is empty. */
+    private Shown shown;
+    /** Recording to which the view was fitted. */
+    private Recording fitted;
     private int shownTrackPoints = -1;
+    private int shownGeneration;
+    /** Last transferred place of the coverage. */
+    private String shownPlace;
+    private String shownWaypoints;
+    /** Waypoints of the opened recording on the map, -1 while it is being prepared. */
+    private int selectedWaypoints = -1;
     /** Last transferred track point; shows whether the track is still the same one. */
     private double[] shownTrackEnd;
     /** Last transferred sighting locations; if unchanged they are not redrawn. */
@@ -63,29 +113,37 @@ public class MapController implements ViewLifecycle {
         this.bluetooth = context.bluetooth();
         this.cellular = context.cellular();
         this.maps = context.maps();
+        this.recordings = context.recordings();
     }
 
     @FXML
     private void initialize() {
         positionLabel.setText(I18n.t("map.subtitle"));
+        waypointButton.setTooltip(Ui.tooltip(I18n.t("shell.waypointShortcut", I18n.t("waypoint.add.tip"))));
+        recordingBar.managedProperty().bind(recordingBar.visibleProperty());
         WebEngine engine = mapView.getEngine();
         String mapUrl = App.class.getResource("map.html").toExternalForm();
         lockToMap(engine, mapUrl);
         engine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
             if (newState == Worker.State.SUCCEEDED) {
                 mapReady = true;
-                shownTrackPoints = -1;
+                shown = null;
+                fitted = null;
                 shownBleSightings = null;
                 shownCellSightings = null;
                 script("setFollow(" + followToggle.isSelected() + ")");
-                script("setLabels({legend: " + MapBridge.literal(I18n.t("map.legend")) + ", altitude: "
+                script("setLabels({accuracy: " + MapBridge.literal(I18n.t("map.legend")) + ", signal: "
+                        + MapBridge.literal(I18n.t("map.legend.signal")) + ", unknown: "
+                        + MapBridge.literal(I18n.t("map.legend.unknown")) + ", notConnected: "
+                        + MapBridge.literal(I18n.t("map.legend.notConnected")) + ", comparison: "
+                        + MapBridge.literal(I18n.t("map.legend.comparison")) + ", altitude: "
                         + MapBridge.literal(I18n.t("map.altitude")) + ", offline: "
                         + MapBridge.literal(I18n.t("map.offline")) + "})");
                 script("setTileSource(" + MapBridge.literal(maps.tileUrl()) + ", "
                         + MapBridge.literal(maps.attribution()) + ")");
                 if (visible) {
+                    showContent();
                     showFix(service.fixProperty().get());
-                    showTrack(service.motionProperty().get());
                     showSightings();
                     showCellSightings();
                 }
@@ -107,7 +165,6 @@ public class MapController implements ViewLifecycle {
                 Platform.runLater(() -> {
                     engine.getLoadWorker().cancel();
                     mapReady = false;
-                    shownTrackPoints = -1;
                     engine.load(mapUrl);
                 });
             }
@@ -134,10 +191,15 @@ public class MapController implements ViewLifecycle {
         visible = true;
         service.fixProperty().addListener(fixListener);
         service.motionProperty().addListener(motionListener);
+        service.history().addListener(historyListener);
+        service.waypoints().addListener(waypointListener);
+        recordings.openedProperty().addListener(recordingListener);
+        recordings.comparisonProperty().addListener(recordingListener);
         bluetooth.snapshotProperty().addListener(bleListener);
         cellular.snapshotProperty().addListener(cellListener);
+        showRecordingBar();
+        showContent();
         showFix(service.fixProperty().get());
-        showTrack(service.motionProperty().get());
         showSightings();
         showCellSightings();
     }
@@ -147,6 +209,10 @@ public class MapController implements ViewLifecycle {
         visible = false;
         service.fixProperty().removeListener(fixListener);
         service.motionProperty().removeListener(motionListener);
+        service.history().removeListener(historyListener);
+        service.waypoints().removeListener(waypointListener);
+        recordings.openedProperty().removeListener(recordingListener);
+        recordings.comparisonProperty().removeListener(recordingListener);
         bluetooth.snapshotProperty().removeListener(bleListener);
         cellular.snapshotProperty().removeListener(cellListener);
     }
@@ -214,9 +280,149 @@ public class MapController implements ViewLifecycle {
         }
     }
 
+    /** Track and waypoints: of the opened recording, otherwise of the running measurement. */
+    private void showContent() {
+        if (!mapReady) {
+            return;
+        }
+        Recording opened = recordings.openedProperty().get();
+        Recording comparison = recordings.comparisonProperty().get();
+        TrackColouring colouring = signalChoice.isSelected() ? TrackColouring.SIGNAL : TrackColouring.ACCURACY;
+        if (shown == null || shown.opened() != opened || shown.comparison() != comparison
+                || shown.colouring() != colouring) {
+            boolean other = shown == null || shown.opened() != opened;
+            shown = new Shown(opened, comparison, colouring);
+            shownTrackPoints = -1;
+            shownWaypoints = null;
+            selectedWaypoints = -1;
+            showRecordingBar();
+            if (opened == null) {
+                fitted = null;
+                script("showLive(" + (colouring == TrackColouring.SIGNAL) + ")");
+            } else {
+                if (other) {
+                    script("openRecording()");
+                }
+                prepareRecording(shown, fitted != opened);
+            }
+        }
+        showLiveTrack();
+        showLiveWaypoints();
+    }
+
+    /** Large recordings take a moment, so everything is calculated in the background. */
+    private void prepareRecording(Shown request, boolean fit) {
+        CompletableFuture.supplyAsync(() -> prepare(request, fit)).whenComplete((prepared, error) ->
+                Platform.runLater(() -> {
+                    if (shown != request || !mapReady) {
+                        return;
+                    }
+                    if (error != null) {
+                        Diagnostics.error("Recording not shown on the map", error);
+                        positionLabel.setText(I18n.t("map.error", String.valueOf(error.getMessage())));
+                    } else if (script(prepared.script())) {
+                        fitted = request.opened();
+                        selectedWaypoints = prepared.waypoints();
+                        showRecordingBar();
+                    }
+                }));
+    }
+
+    private static Prepared prepare(Shown request, boolean fit) {
+        RecordingTrack track = RecordingTrack.of(request.opened(), request.colouring());
+        Recording comparison = request.comparison();
+        String script = "showRecording({signal: " + (request.colouring() == TrackColouring.SIGNAL)
+                + ", track: " + MapBridge.trackPoints(track.points())
+                + ", waypoints: " + MapBridge.waypoints(track.waypoints())
+                + ", bounds: " + (fit ? MapBridge.bounds(track.bounds()) : "null")
+                + ", comparison: " + (comparison == null ? "null" : "{name: " + MapBridge.literal(comparison.name())
+                        + ", track: " + MapBridge.trackPoints(RecordingTrack.course(comparison)) + "}") + "})";
+        return new Prepared(script, track.waypoints().size());
+    }
+
+    private void showRecordingBar() {
+        Recording opened = recordings.openedProperty().get();
+        recordingBar.setVisible(opened != null);
+        followToggle.setDisable(opened != null);
+        waypointButton.setDisable(opened != null);
+        if (opened == null) {
+            return;
+        }
+        Recording comparison = recordings.comparisonProperty().get();
+        String text = comparison == null ? I18n.t("analysis.opened", opened.name())
+                : I18n.t("map.recording.compared", opened.name(), comparison.name());
+        int all = opened.waypoints().size();
+        if (selectedWaypoints >= 0 && selectedWaypoints < all) {
+            text += " · " + I18n.t("map.recording.waypoints", selectedWaypoints, all);
+        }
+        recordingLabel.setText(text);
+        recordingLabel.getTooltip().setText(text);
+        String hint = I18n.t("map.recording.noWaypoints");
+        boolean noSignal = signalChoice.isSelected() && !TrackColouring.SIGNAL.knownIn(opened.samples());
+        recordingHint.setText(noSignal ? I18n.t("map.recording.noSignal") + " " + hint : hint);
+    }
+
+    private boolean showsLive() {
+        return mapReady && shown != null && shown.opened() == null;
+    }
+
+    private void showLiveTrack() {
+        if (!showsLive()) {
+            return;
+        }
+        if (shown.colouring() == TrackColouring.SIGNAL) {
+            showCoverage();
+        } else {
+            showTrack(service.motionProperty().get());
+        }
+    }
+
+    /** Transfers new places and again the last one shown, whose mean signal can have changed. */
+    private void showCoverage() {
+        coverage.update(service.history());
+        List<double[]> places = coverage.points();
+        int size = places.size();
+        boolean full = shownTrackPoints < 0 || shownGeneration != coverage.generation();
+        int from = full ? 0 : Math.max(0, shownTrackPoints - 1);
+        String points = MapBridge.trackPoints(places.subList(from, size));
+        if (!full && points.equals(shownPlace)) {
+            return;
+        }
+        if (script("updateTrack(" + from + ", " + points + ")")) {
+            shownTrackPoints = size;
+            shownGeneration = coverage.generation();
+            shownPlace = MapBridge.trackPoints(places.subList(Math.max(0, size - 1), size));
+        }
+    }
+
+    private void showLiveWaypoints() {
+        if (!showsLive()) {
+            return;
+        }
+        String data = MapBridge.waypoints(service.waypoints());
+        if (!data.equals(shownWaypoints) && script("setWaypoints(" + data + ")")) {
+            shownWaypoints = data;
+        }
+    }
+
+    @FXML
+    private void changeColouring() {
+        showContent();
+    }
+
+    @FXML
+    private void addWaypoint() {
+        WaypointDialog.run(mapView, service);
+    }
+
+    @FXML
+    private void backToLive() {
+        recordings.openedProperty().set(null);
+    }
+
     /** Transfers only new track points; complete retransfer only the first time or after a reset. */
     private void showTrack(Motion motion) {
-        if (!mapReady || motion == null) {
+        if (motion == null) {
             return;
         }
         List<double[]> track = motion.track();
@@ -225,16 +431,8 @@ public class MapController implements ViewLifecycle {
         if (!full && size == shownTrackPoints) {
             return;
         }
-        List<double[]> points = full ? track : track.subList(shownTrackPoints, size);
-        StringBuilder json = new StringBuilder("[");
-        for (double[] p : points) {
-            if (json.length() > 1) {
-                json.append(',');
-            }
-            json.append(MapBridge.trackPoint(p));
-        }
-        json.append(']');
-        if (script((full ? "setTrack(" : "appendTrack(") + json + ")")) {
+        int from = full ? 0 : shownTrackPoints;
+        if (script("updateTrack(" + from + ", " + MapBridge.trackPoints(track.subList(from, size)) + ")")) {
             shownTrackPoints = size;
             shownTrackEnd = size == 0 ? null : track.get(size - 1);
         }
@@ -256,9 +454,8 @@ public class MapController implements ViewLifecycle {
         if (!mapReady || fix == null) {
             return;
         }
-        String altitude = fix.hasAltitude() ? String.format(Locale.ROOT, "%.1f", fix.altitude()) : "null";
-        script(String.format(Locale.ROOT, "updatePosition(%.7f, %.7f, %.1f, %s)",
-                fix.latitude(), fix.longitude(), fix.errorRadiusMeters(), altitude));
+        script(String.format(Locale.ROOT, "updatePosition(%.7f, %.7f, %s, %s)", fix.latitude(), fix.longitude(),
+                MapBridge.number(fix.errorRadiusMeters()), MapBridge.number(fix.altitude())));
     }
 
     private boolean script(String code) {

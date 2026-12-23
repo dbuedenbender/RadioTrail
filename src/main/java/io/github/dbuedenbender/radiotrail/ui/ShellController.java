@@ -1,6 +1,10 @@
 package io.github.dbuedenbender.radiotrail.ui;
 
+import io.github.dbuedenbender.radiotrail.ui.model.EventModel;
 import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
+import io.github.dbuedenbender.radiotrail.ui.model.RecorderModel;
+import io.github.dbuedenbender.radiotrail.ui.present.RecordingState;
+import io.github.dbuedenbender.radiotrail.ui.widgets.EventNotice;
 import io.github.dbuedenbender.radiotrail.ui.widgets.Ui;
 import io.github.dbuedenbender.radiotrail.ui.widgets.Styles;
 import io.github.dbuedenbender.radiotrail.Version;
@@ -18,12 +22,14 @@ import javafx.beans.InvalidationListener;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Toggle;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 /** Application frame: sidebar with navigation and language selection, content area, status bar. */
 public class ShellController {
@@ -80,14 +86,26 @@ public class ShellController {
     private Label providerLabel;
     @FXML
     private Label versionLabel;
+    @FXML
+    private VBox noticeBox;
+    @FXML
+    private Button recordingIndicator;
+    @FXML
+    private Region recordingDot;
 
     private final PositionModel service;
+    private final RecorderModel recorder;
+    private final EventModel events;
     private final Navigator navigator;
     private final InvalidationListener statusListener = observable -> updateStatus();
+    private final InvalidationListener recordingListener = observable -> updateRecording();
+    private final InvalidationListener noticeListener = observable -> updateNotices();
     private final Timeline ticker = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> updateStatus()));
 
     public ShellController(AppContext context, Navigator navigator) {
         this.service = context.position();
+        this.recorder = context.recorderModel();
+        this.events = context.eventModel();
         this.navigator = navigator;
     }
 
@@ -116,6 +134,11 @@ public class ShellController {
         ticker.setCycleCount(Animation.INDEFINITE);
         ticker.play();
         updateStatus();
+        recorder.stateProperty().addListener(recordingListener);
+        recorder.errorProperty().addListener(recordingListener);
+        updateRecording();
+        events.notices().addListener(noticeListener);
+        updateNotices();
     }
 
     /** Before reloading the UI (language change): stop listeners and the tick. */
@@ -125,6 +148,23 @@ public class ShellController {
         service.errorProperty().removeListener(statusListener);
         service.fixProperty().removeListener(statusListener);
         service.providerProperty().removeListener(statusListener);
+        recorder.stateProperty().removeListener(recordingListener);
+        recorder.errorProperty().removeListener(recordingListener);
+        events.notices().removeListener(noticeListener);
+    }
+
+    private void updateRecording() {
+        RecordingState state = recorder.stateProperty().get();
+        recordingIndicator.setVisible(state != RecordingState.OFF);
+        recordingIndicator.setManaged(state != RecordingState.OFF);
+        recordingIndicator.setText(I18n.t(state.label()));
+        recordingIndicator.getTooltip().setText(I18n.t(state.explanation(recorder.errorProperty().get())));
+        Styles.exclusive(recordingDot, state == RecordingState.RECORDING ? null : "idle", "idle");
+    }
+
+    private void updateNotices() {
+        noticeBox.getChildren().setAll(events.notices().stream()
+                .map(event -> new EventNotice(event, () -> events.dismiss(event))).toList());
     }
 
     private static void keepSelection(ToggleGroup group) {

@@ -9,6 +9,7 @@ import io.github.dbuedenbender.radiotrail.location.PositionSource;
 import io.github.dbuedenbender.radiotrail.sightings.Sighting;
 import io.github.dbuedenbender.radiotrail.track.GeoPositionService;
 import io.github.dbuedenbender.radiotrail.track.Sample;
+import io.github.dbuedenbender.radiotrail.track.Waypoint;
 
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
@@ -31,8 +32,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Backs up the measurement data (samples, Bluetooth and cellular sightings) so that they survive a restart
- * with admin rights. The file is stored in the user's temp folder and is deleted after it has been read.
+ * Backs up the measurement data (samples, waypoints, Bluetooth and cellular sightings) so that they survive a
+ * restart with admin rights. The file is stored in the user's temp folder and is deleted after it has been read.
  *
  * <p>The backup uses a small versioned binary format instead of Java serialization: the file starts with a
  * magic number and {@link #FORMAT_VERSION}, and all values are written explicitly. A future format change can
@@ -41,20 +42,22 @@ import java.util.Set;
 public final class SessionStore {
 
     /** Contents of the backup. */
-    public record Session(List<Sample> samples, List<Sighting> bleSightings, List<Sighting> cellSightings) {
+    public record Session(List<Sample> samples, List<Sighting> bleSightings, List<Sighting> cellSightings,
+            List<Waypoint> waypoints) {
         public Session {
             samples = List.copyOf(samples);
             bleSightings = List.copyOf(bleSightings);
             cellSightings = List.copyOf(cellSightings);
+            waypoints = List.copyOf(waypoints);
         }
     }
 
     /** Magic number at the start of every backup ("RTSS"). */
     private static final int MAGIC = 0x52545353;
     /** Incremented whenever the binary layout changes. */
-    static final int FORMAT_VERSION = 1;
+    static final int FORMAT_VERSION = 2;
     private static final long MAX_BYTES = 50L * 1024 * 1024;
-    /** Far above the real maximums (7200 samples, 2000 sightings each); prevents huge allocations. */
+    /** Far above the real maximums (7200 samples, 2000 sightings each, 1000 waypoints); prevents huge allocations. */
     static final int MAX_ARRAY_LENGTH = 100_000;
     private static final int MAX_STRING_BYTES = 1024 * 1024;
     private static final int MAX_TEXT_ARGS = 1_000;
@@ -86,7 +89,7 @@ public final class SessionStore {
     /** Writes the current state to a temp file. */
     public Path save() throws IOException {
         Session session = new Session(new ArrayList<>(position.history()), new ArrayList<>(bluetooth.sightings().all()),
-                new ArrayList<>(cellular.sightings().all()));
+                new ArrayList<>(cellular.sightings().all()), position.waypoints());
         Path file = Files.createTempFile("radiotrail-session-", ".bin");
         try (OutputStream out = Files.newOutputStream(file);
                 DataOutputStream data = new DataOutputStream(new BufferedOutputStream(out))) {
@@ -119,7 +122,7 @@ public final class SessionStore {
             // do not leave even an unreadable backup in the temp folder
             Files.deleteIfExists(file);
         }
-        position.restore(session.samples());
+        position.restore(session.samples(), session.waypoints());
         bluetooth.restoreSightings(session.bleSightings());
         cellular.restoreSightings(session.cellSightings());
         return session.samples().size();
@@ -180,6 +183,7 @@ public final class SessionStore {
         writeList(out, session.samples(), SessionStore::writeSample);
         writeList(out, session.bleSightings(), SessionStore::writeSighting);
         writeList(out, session.cellSightings(), SessionStore::writeSighting);
+        writeList(out, session.waypoints(), SessionStore::writeWaypoint);
     }
 
     private static Session readSession(DataInputStream in) throws IOException {
@@ -193,7 +197,8 @@ public final class SessionStore {
         List<Sample> samples = readList(in, SessionStore::readSample);
         List<Sighting> bleSightings = readList(in, SessionStore::readSighting);
         List<Sighting> cellSightings = readList(in, SessionStore::readSighting);
-        return new Session(List.copyOf(samples), List.copyOf(bleSightings), List.copyOf(cellSightings));
+        List<Waypoint> waypoints = readList(in, SessionStore::readWaypoint);
+        return new Session(samples, bleSightings, cellSightings, waypoints);
     }
 
     @FunctionalInterface
@@ -308,6 +313,18 @@ public final class SessionStore {
     private static Sighting readSighting(DataInputStream in) throws IOException {
         return new Sighting(readString(in), readText(in), readText(in), in.readBoolean(), in.readDouble(),
                 in.readDouble(), in.readDouble(), in.readDouble(), readInstant(in), readInstant(in), readInstant(in));
+    }
+
+    private static void writeWaypoint(DataOutputStream out, Waypoint waypoint) throws IOException {
+        writeInstant(out, waypoint.time());
+        out.writeDouble(waypoint.latitude());
+        out.writeDouble(waypoint.longitude());
+        out.writeDouble(waypoint.accuracyMeters());
+        writeString(out, waypoint.note());
+    }
+
+    private static Waypoint readWaypoint(DataInputStream in) throws IOException {
+        return new Waypoint(readInstant(in), in.readDouble(), in.readDouble(), in.readDouble(), readString(in));
     }
 
     private static void writeInstant(DataOutputStream out, Instant value) throws IOException {

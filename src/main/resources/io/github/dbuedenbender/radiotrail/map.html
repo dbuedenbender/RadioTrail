@@ -16,6 +16,8 @@
     background: rgba(255, 243, 205, 0.95); color: #6b4e00; border: 1px solid #e0c060;
     padding: 4px 8px; border-radius: 4px; font: 12px sans-serif; display: none;
   }
+  /* Notes can be long; Leaflet does not wrap tooltips */
+  .waypoint-tip { width: max-content; max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -192,11 +194,16 @@
   // Make the map follow the position; when off, the view stays where the user moved it
   function setFollow(on) {
     follow = on;
-    if (follow && marker !== null) {
+    if (follow && marker !== null && !recordingOpen) {
       map.panTo(marker.getLatLng());
     }
   }
+  // Own canvas below the overlays, so that the track never covers markers added earlier.
+  map.createPane('track').style.zIndex = 390;
+  var trackRenderer = L.canvas({ pane: 'track' });
+  var comparisonLayer = L.layerGroup().addTo(map);
   var trackLayer = L.layerGroup().addTo(map);
+  var waypointLayer = L.layerGroup().addTo(map);
   var bleLayer = L.layerGroup().addTo(map);
   var cellLayer = L.layerGroup().addTo(map);
 
@@ -229,43 +236,226 @@
   function mix(a, b, t) {
     return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')';
   }
-  function qualityColor(acc) {
-    var p = 1 - Math.log(Math.max(2, Math.min(50, acc)) / 2) / Math.log(25);
+  // p from 0 (red) to 1 (green), in steps so that lines of the same colour can be joined
+  function scaleColor(p) {
+    p = Math.round(p * 30) / 30;
     return p < 0.5 ? mix(RED, YELLOW, p * 2) : mix(YELLOW, GREEN, (p - 0.5) * 2);
   }
-
-  var lastTrackPoint = null;
-
-  function setTrack(points) {
-    trackLayer.clearLayers();
-    lastTrackPoint = null;
-    appendTrack(points);
+  function qualityColor(acc) {
+    return scaleColor(1 - Math.log(Math.max(2, Math.min(50, acc)) / 2) / Math.log(25));
+  }
+  // Wi-Fi signal -> colour: -50 dBm green, -67 dBm yellow, -80 dBm red
+  function signalColor(dbm) {
+    var v = Math.max(-80, Math.min(-50, dbm));
+    return scaleColor(v < -67 ? (v + 80) / 26 : 0.5 + (v + 67) / 34);
+  }
+  var UNKNOWN = '#8a94a3', COMPARISON = '#1d4ed8', WAYPOINT = '#111827';
+  var signalColors = false;
+  function trackColor(value) {
+    return value === null ? UNKNOWN : signalColors ? signalColor(value) : qualityColor(value);
   }
 
-  function appendTrack(points) {
-    for (var i = 0; i < points.length; i++) {
-      var p = points[i];
-      if (lastTrackPoint !== null) {
-        L.polyline([[lastTrackPoint[0], lastTrackPoint[1]], [p[0], p[1]]],
-          { color: qualityColor(p[2]), weight: 4, opacity: 0.9 }).addTo(trackLayer);
+  // Track points [lat, lon, value or null] and for each the line that ends there
+  var trackPoints = [];
+  var trackLines = [];
+
+  function trackLine(latLngs, color) {
+    return L.polyline(latLngs, { pane: 'track', renderer: trackRenderer, interactive: false,
+                                 color: color, weight: 4, opacity: 0.9 });
+  }
+  // A place without a line (start, single measurement) would otherwise be invisible
+  function trackDot(p, color) {
+    return L.circleMarker([p[0], p[1]], { pane: 'track', renderer: trackRenderer, interactive: false,
+                                          radius: 6, weight: 1, color: '#ffffff', fillColor: color, fillOpacity: 1 });
+  }
+
+  function clearTrack() {
+    trackLayer.clearLayers();
+    trackPoints = [];
+    trackLines = [];
+  }
+
+  // Live track: replaces the points from index 'from' on
+  function updateTrack(from, points) {
+    if (from === 0) {
+      clearTrack();
+    }
+    trackLines.splice(from).forEach(function (line) { if (line) { trackLayer.removeLayer(line); } });
+    trackPoints.length = from;
+    points.forEach(function (p) {
+      var line = null;
+      if (trackPoints.length > 0) {
+        var last = trackPoints[trackPoints.length - 1];
+        line = trackLine([[last[0], last[1]], [p[0], p[1]]], trackColor(p[2]));
+      } else if (signalColors) {
+        line = trackDot(p, trackColor(p[2]));
       }
-      lastTrackPoint = p;
+      if (line) {
+        line.addTo(trackLayer);
+      }
+      trackPoints.push(p);
+      trackLines.push(line);
+    });
+  }
+
+  // Finished track: consecutive lines of the same colour become one
+  function drawTrack(points, layer, colorOf) {
+    if (points.length === 0) {
+      return;
+    }
+    trackDot(points[0], colorOf(points[0][2])).addTo(layer);
+    var line = [[points[0][0], points[0][1]]];
+    for (var i = 1; i < points.length; i++) {
+      var end = [points[i][0], points[i][1]];
+      line.push(end);
+      var color = colorOf(points[i][2]);
+      if (i === points.length - 1 || colorOf(points[i + 1][2]) !== color) {
+        trackLine(line, color).addTo(layer);
+        line = [end];
+      }
     }
   }
 
+  // Diamond, to tell waypoints from the round sightings
+  var WaypointMarker = L.CircleMarker.extend({
+    _updatePath: function () {
+      var renderer = this._renderer;
+      if (!renderer._drawing || this._empty()) {
+        return;
+      }
+      var p = this._point, r = this._radius, ctx = renderer._ctx;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y - r);
+      ctx.lineTo(p.x + r, p.y);
+      ctx.lineTo(p.x, p.y + r);
+      ctx.lineTo(p.x - r, p.y);
+      ctx.closePath();
+      renderer._fillStroke(ctx, this);
+    }
+  });
+
+  // Waypoints: [lat, lon, tooltipHtml]
+  function setWaypoints(points) {
+    waypointLayer.clearLayers();
+    points.forEach(function (p) {
+      new WaypointMarker([p[0], p[1]], {
+        radius: 9, weight: 2, color: '#ffffff', fillColor: WAYPOINT, fillOpacity: 1
+      }).bindTooltip(p[2], { className: 'waypoint-tip' }).addTo(waypointLayer);
+    });
+  }
+
+  // While a recording is open, the live position moves its marker but never the view.
+  var recordingOpen = false;
+  var liveView = null;
+  var comparisonName = null;
+  var pendingFit = null;
+
+  function clearContent() {
+    clearTrack();
+    comparisonLayer.clearLayers();
+    waypointLayer.clearLayers();
+    comparisonName = null;
+  }
+
+  // Takes effect at once; the content follows with showRecording
+  function openRecording() {
+    if (!recordingOpen && !first) {
+      liveView = { center: map.getCenter(), zoom: map.getZoom() };
+    }
+    recordingOpen = true;
+    pendingFit = null;
+    map.stop();
+    clearContent();
+    updateLegend();
+  }
+
+  function showRecording(recording) {
+    clearContent();
+    signalColors = recording.signal;
+    if (recording.comparison !== null) {
+      comparisonName = recording.comparison.name;
+      drawTrack(recording.comparison.track, comparisonLayer, function () { return COMPARISON; });
+    }
+    drawTrack(recording.track, trackLayer, trackColor);
+    setWaypoints(recording.waypoints);
+    updateLegend();
+    if (recording.bounds !== null) {
+      fit(recording.bounds);
+    }
+  }
+
+  function showLive(signal) {
+    clearContent();
+    pendingFit = null;
+    signalColors = signal;
+    var wasOpen = recordingOpen;
+    recordingOpen = false;
+    updateLegend();
+    if (!wasOpen) {
+      return;
+    }
+    if (liveView !== null) {
+      map.setView(liveView.center, liveView.zoom, { animate: false });
+      liveView = null;
+    }
+    if (marker !== null && first) {
+      map.setView(marker.getLatLng(), 17);
+      first = false;
+    } else if (marker !== null && follow) {
+      map.panTo(marker.getLatLng(), { animate: false });
+    }
+  }
+
+  // Without a size (view not laid out yet) Leaflet cannot calculate the zoom.
+  function fit(bounds) {
+    map.invalidateSize({ animate: false });
+    var size = map.getSize();
+    pendingFit = size.x < 100 || size.y < 100 ? bounds : null;
+    if (pendingFit === null) {
+      // Keeps the track above the legend, but leaves some of a very low map for the track itself
+      var bottom = Math.max(40, Math.min(legendDiv.offsetHeight + LEGEND_MARGIN + 20, size.y - 60));
+      map.fitBounds(bounds, { paddingTopLeft: [40, 40], paddingBottomRight: [40, bottom], maxZoom: 17, animate: false });
+    }
+  }
+  map.on('resize', function () {
+    if (pendingFit !== null) {
+      fit(pendingFit);
+    }
+  });
+
   // Texts are set by the app in the selected language (setLabels)
-  var LABELS = { legend: 'Track accuracy:', altitude: 'Altitude', offline: 'Offline' };
+  var LABELS = { accuracy: 'Track accuracy:', signal: 'Wi-Fi signal:', unknown: 'unknown', notConnected: 'not connected or unknown',
+                 comparison: 'Comparison:', altitude: 'Altitude', offline: 'Offline' };
   var legendDiv = null;
+  // Keeps the legend above the attribution, which takes the whole width in a small window
+  var LEGEND_MARGIN = 24;
+  function legendEntry(color, html) {
+    return '<span style="white-space:nowrap"><span style="color:' + color + '">&#9632;</span> ' + html + '</span> ';
+  }
+  function escapeHtml(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
   function legendHtml() {
-    return LABELS.legend + ' '
-      + '<span style="color:' + qualityColor(2) + '">&#9632; &le;2 m</span> '
-      + '<span style="color:' + qualityColor(10) + '">&#9632; 10 m</span> '
-      + '<span style="color:' + qualityColor(50) + '">&#9632; &ge;50 m</span>';
+    var html = signalColors
+      ? LABELS.signal + ' ' + legendEntry(signalColor(-50), '&ge;&minus;50 dBm') + legendEntry(signalColor(-67), '&minus;67 dBm')
+        + legendEntry(signalColor(-80), '&le;&minus;80 dBm') + legendEntry(UNKNOWN, LABELS.notConnected)
+      : LABELS.accuracy + ' ' + legendEntry(qualityColor(2), '&le;2 m') + legendEntry(qualityColor(10), '10 m')
+        + legendEntry(qualityColor(50), '&ge;50 m') + (recordingOpen ? legendEntry(UNKNOWN, LABELS.unknown) : '');
+    if (comparisonName !== null) {
+      html += '<div style="max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
+        + '<span style="color:' + COMPARISON + '">&#9632;</span> ' + LABELS.comparison + ' ' + escapeHtml(comparisonName) + '</div>';
+    }
+    return html;
+  }
+  function updateLegend() {
+    if (legendDiv) {
+      legendDiv.innerHTML = legendHtml();
+    }
   }
   var legend = L.control({ position: 'bottomleft' });
   legend.onAdd = function () {
     legendDiv = L.DomUtil.create('div');
-    legendDiv.style.cssText = 'background:rgba(255,255,255,0.85);padding:4px 6px;border-radius:4px;font:12px sans-serif';
+    legendDiv.style.cssText = 'margin-bottom:' + LEGEND_MARGIN + 'px;background:rgba(255,255,255,0.85);padding:4px 6px;border-radius:4px;font:12px sans-serif';
     legendDiv.innerHTML = legendHtml();
     return legendDiv;
   };
@@ -273,22 +463,24 @@
 
   function setLabels(labels) {
     LABELS = labels;
-    if (legendDiv) {
-      legendDiv.innerHTML = legendHtml();
-    }
+    updateLegend();
   }
 
+  // acc and alt are null if unknown
   function updatePosition(lat, lon, acc, alt) {
     var pos = [lat, lon];
     if (marker === null) {
       marker = L.marker(pos).addTo(map);
-      circle = L.circle(pos, { radius: acc, weight: 1, fillOpacity: 0.15 }).addTo(map);
+      circle = L.circle(pos, { radius: acc || 0, weight: 1, fillOpacity: 0.15 }).addTo(map);
     } else {
       marker.setLatLng(pos);
       circle.setLatLng(pos);
-      circle.setRadius(acc);
+      circle.setRadius(acc || 0);
     }
-    var text = lat.toFixed(6) + ', ' + lon.toFixed(6) + ' (± ' + Math.round(acc) + ' m)';
+    var text = lat.toFixed(6) + ', ' + lon.toFixed(6);
+    if (acc !== null) {
+      text += ' (± ' + Math.round(acc) + ' m)';
+    }
     if (alt !== null) {
       text += '<br>' + LABELS.altitude + ': ' + alt.toFixed(1) + ' m';
     }
@@ -296,6 +488,9 @@
       marker.setTooltipContent(text);
     } else {
       marker.bindTooltip(text);
+    }
+    if (recordingOpen) {
+      return;
     }
     if (first) {
       map.setView(pos, 17);

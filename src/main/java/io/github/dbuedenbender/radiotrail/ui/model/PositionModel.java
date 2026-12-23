@@ -5,6 +5,7 @@ import io.github.dbuedenbender.radiotrail.location.Fix;
 import io.github.dbuedenbender.radiotrail.track.GeoPositionService;
 import io.github.dbuedenbender.radiotrail.track.Motion;
 import io.github.dbuedenbender.radiotrail.track.Sample;
+import io.github.dbuedenbender.radiotrail.track.Waypoint;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,6 +37,8 @@ public final class PositionModel {
     private final ReadOnlyObjectWrapper<Duration> timeToFirstSatelliteFix = new ReadOnlyObjectWrapper<>();
     private final ObservableList<Sample> history = FXCollections.observableArrayList();
     private final ObservableList<Sample> historyView = FXCollections.unmodifiableObservableList(history);
+    private final ObservableList<Waypoint> waypoints = FXCollections.observableArrayList();
+    private final ObservableList<Waypoint> waypointsView = FXCollections.unmodifiableObservableList(waypoints);
     private boolean refreshPending;
 
     public PositionModel(GeoPositionService service) {
@@ -69,9 +72,29 @@ public final class PositionModel {
         if (!same) {
             history.setAll(samples);
         }
+        List<Waypoint> marked = service.waypoints();
+        if (!marked.equals(waypoints)) {
+            waypoints.setAll(marked);
+        }
     }
 
-    /** Resets distance, track and measurement points. */
+    /** See {@link GeoPositionService#currentFix()}. */
+    public Fix currentFix() {
+        return service.currentFix();
+    }
+
+    /** See {@link GeoPositionService#addWaypoint}. */
+    public void addWaypoint(Fix here, Instant time, String note) {
+        service.addWaypoint(here, time, note);
+        refresh();
+    }
+
+    /** Waypoints; use only on the FX thread. */
+    public ObservableList<Waypoint> waypoints() {
+        return waypointsView;
+    }
+
+    /** Resets distance, track, measurement points and waypoints. */
     public void resetTrack() {
         service.resetTrack();
         refresh();

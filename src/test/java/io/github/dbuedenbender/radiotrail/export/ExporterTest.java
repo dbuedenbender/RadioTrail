@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.location.TestFixes;
+import io.github.dbuedenbender.radiotrail.track.Recording;
 import io.github.dbuedenbender.radiotrail.track.Sample;
+import io.github.dbuedenbender.radiotrail.track.Waypoint;
 import io.github.dbuedenbender.radiotrail.wifi.AccessPoint;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -46,7 +48,7 @@ class ExporterTest {
     @Test
     void gpxIsValidAndFollowsTheSchemaOrder() throws Exception {
         Path file = dir.resolve("track.gpx");
-        TrackExport.writeGpx(file, samples());
+        TrackExport.writeGpx(file, new Recording("t", samples(), List.of()));
 
         Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile());
         assertEquals("gpx", doc.getDocumentElement().getNodeName());
@@ -56,13 +58,33 @@ class ExporterTest {
         Element first = (Element) points.item(0);
         assertEquals("50.12345670", first.getAttribute("lat"));
         assertEquals("8.76543210", first.getAttribute("lon"));
-        assertEquals(List.of("ele", "time", "src", "hdop", "vdop", "pdop"), childNames(first));
+        assertEquals(List.of("ele", "time", "src", "hdop", "vdop", "pdop", "extensions"), childNames(first));
         assertEquals("2026-10-28T08:00:00Z", first.getElementsByTagName("time").item(0).getTextContent());
 
-        assertEquals(List.of("time"), childNames((Element) points.item(1)), "without altitude, source and DOP");
+        assertEquals(List.of("time", "extensions"), childNames((Element) points.item(1)),
+                "without altitude, source and DOP");
+        assertEquals(List.of("rt:accuracy", "rt:speed", "rt:heading", "rt:distance", "rt:altitudeReference",
+                "rt:altitudeAccuracy", "rt:accessPoints", "rt:rssi"),
+                childNames((Element) first.getElementsByTagName("extensions").item(0)));
         // GPX does not define the altitude reference, so the track names it in <desc> (schema order: name, desc, trkseg)
         Element trk = (Element) doc.getElementsByTagName("trk").item(0);
         assertEquals(List.of("name", "desc", "trkseg"), childNames(trk));
+    }
+
+    @Test
+    void gpxWaypointsPrecedeTheTrackAndFollowTheSchemaOrder() throws Exception {
+        Path file = dir.resolve("track.gpx");
+        TrackExport.writeGpx(file, new Recording("t", samples(), List.of(
+                new Waypoint(T, 50, 8, 4, "Gate <1>"), new Waypoint(T, 50, 8, Double.NaN, ""))));
+
+        Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file.toFile());
+        assertEquals(List.of("wpt", "wpt", "trk"), childNames(doc.getDocumentElement()));
+        Element named = (Element) doc.getElementsByTagName("wpt").item(0);
+        assertEquals(List.of("time", "name", "extensions"), childNames(named));
+        assertEquals("Gate <1>", named.getElementsByTagName("name").item(0).getTextContent());
+        Element unnamed = (Element) doc.getElementsByTagName("wpt").item(1);
+        assertEquals(List.of("time", "name"), childNames(unnamed), "no empty extensions");
+        assertEquals(I18n.t("waypoint.unnamed"), unnamed.getElementsByTagName("name").item(0).getTextContent());
     }
 
     private static List<String> childNames(Element element) {
@@ -78,7 +100,7 @@ class ExporterTest {
     @Test
     void csvHasHeaderAndOneLinePerSample() throws Exception {
         Path file = dir.resolve("track.csv");
-        TrackExport.writeCsv(file, samples());
+        TrackExport.writeCsv(file, new Recording("t", samples(), List.of()));
 
         String content = Files.readString(file, StandardCharsets.UTF_8);
         assertTrue(content.startsWith("\uFEFF"), "BOM for Excel");
@@ -90,7 +112,7 @@ class ExporterTest {
             assertEquals(columns, line.split(Pattern.quote(SEP), -1).length, line);
         }
         assertTrue(lines.get(1).startsWith("2026-10-28T08:00:00Z" + SEP));
-        assertTrue(lines.get(1).endsWith(SEP + "12" + SEP + "-55" + SEP + SEP), lines.get(1));
+        assertTrue(lines.get(1).endsWith(SEP + "12" + SEP + "-55" + SEP + SEP + SEP), lines.get(1));
         assertTrue(lines.get(2).endsWith(SEP + SEP + SEP + SEP), "unknown Wi-Fi values stay empty");
     }
 
@@ -112,6 +134,32 @@ class ExporterTest {
         assertEquals("Cafe-Gast", Csv.text("Cafe-Gast"), "only at the start");
         assertEquals("\"a\rb\"", Csv.text("a\rb"));
         assertEquals("", Csv.text(null));
+    }
+
+    /** Excel drops a NUL and then takes what follows for a formula. */
+    @Test
+    void csvTextDropsControlCharacters() {
+        assertEquals("'=1+1", Csv.text("\u0000=1+1"));
+        assertEquals("'=1+1", Csv.text("\u0001\u007F\u0085\u0000=1+1"));
+        assertEquals("Cafe 😀", Csv.text("Ca\u0000fe 😀"));
+        assertEquals("", Csv.text("\u0000"));
+    }
+
+    /** In a region with the other separator Excel splits a quoted field as well. */
+    @Test
+    void csvTextDefusesFormulasBehindEverySeparator() {
+        assertEquals("\"a;b\"", Csv.text("a;b"));
+        assertEquals("\"a,b\"", Csv.text("a,b"));
+        assertEquals("\"a\tb\"", Csv.text("a\tb"));
+        assertEquals("\"x;'=1+1;\"", Csv.text("x;=1+1;"));
+        assertEquals("\"x,'@a\n'-1\"", Csv.text("x,@a\n-1"));
+        assertEquals("\"x;\"\"'=1+1;\"", Csv.text("x;\"=1+1;"));
+        for (String text : List.of("x;=1+1;", "\t=1", "x;\"=1+1", "a,,-b", "it's; 'ok'", "=1")) {
+            String field = Csv.text(text);
+            String unquoted = field.startsWith("\"")
+                    ? field.substring(1, field.length() - 1).replace("\"\"", "\"") : field;
+            assertEquals(text, Csv.original(unquoted));
+        }
     }
 
     @Test

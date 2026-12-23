@@ -172,6 +172,7 @@
                                 <include>io.github.dbuedenbender.radiotrail.service</include>
                                 <include>io.github.dbuedenbender.radiotrail.admin</include>
                                 <include>io.github.dbuedenbender.radiotrail.sightings</include>
+                                <include>io.github.dbuedenbender.radiotrail.events</include>
                             </includes>
                             <limits>
                                 <limit>
