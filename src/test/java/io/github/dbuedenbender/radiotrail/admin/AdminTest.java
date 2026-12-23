@@ -43,9 +43,9 @@ class AdminTest {
     @Test
     void sessionRoundTrip() throws Exception {
         Instant t = Instant.parse("2026-11-09T10:00:00Z");
-        Sample sample = new Sample(t, TestFixes.satellite(50.88, 7.87, t), 12.5, 3.6, 17, -61);
-        Sighting ble = new Sighting("C4:75:A5:EA:60:88", Text.literal("Tag"), Text.literal("Apple Find My"), true, -52, 50.88, 7.87, 30, t, t, t);
-        Sighting cell = new Sighting("LTE/26201/4711/123", Text.literal("LTE B20"), Text.literal("LTE"), true, -95, 50.88, 7.87, 30, t, t, t);
+        Sample sample = new Sample(t, TestFixes.satellite(50.10, 8.20, t), 12.5, 3.6, 17, -61);
+        Sighting ble = new Sighting("C4:75:A5:EA:60:88", Text.literal("Tag"), Text.literal("Apple Find My"), true, -52, 50.10, 8.20, 30, t, t, t);
+        Sighting cell = new Sighting("LTE/26201/4711/123", Text.literal("LTE B20"), Text.literal("LTE"), true, -95, 50.10, 8.20, 30, t, t, t);
         List<Waypoint> waypoints = List.of(new Waypoint(t, 50.0, 8.0, 4.5, "Brücke; \"Süd\""),
                 new Waypoint(t.plusMillis(1500), -50.5, -8.5, Double.NaN, ""));
         SessionStore.Session original = new SessionStore.Session(List.of(sample), List.of(ble), List.of(cell),
@@ -54,7 +54,7 @@ class AdminTest {
         SessionStore.write(original, file);
         SessionStore.Session read = SessionStore.read(file);
         assertEquals(1, read.samples().size());
-        assertEquals(50.88, read.samples().get(0).fix().latitude());
+        assertEquals(50.10, read.samples().get(0).fix().latitude());
         assertEquals(t, read.samples().get(0).receivedAt());
         assertEquals(ble, read.bleSightings().get(0));
         assertEquals(cell, read.cellSightings().get(0));

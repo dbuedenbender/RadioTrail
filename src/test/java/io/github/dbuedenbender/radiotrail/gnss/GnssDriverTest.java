@@ -26,8 +26,8 @@ class GnssDriverTest {
         b.putInt(F + 24, 0);      // STATUS_SUCCESS
         b.putInt(F + 28, details);
         b.putInt(BASIC, 48);
-        b.putDouble(BASIC + 8, 50.889701);
-        b.putDouble(BASIC + 16, 7.872665);
+        b.putDouble(BASIC + 8, 50.109701);
+        b.putDouble(BASIC + 16, 8.202665);
         b.putInt(ACCURACY, 64);
         b.putInt(ACCURACY + 8, 4);
         b.putFloat(ACCURACY + 52, 1.6f);
@@ -56,8 +56,8 @@ class GnssDriverTest {
         satellite(b, 2, 311, true, 35.0, 80.0, 38.5);
         GnssDriver.ParsedFix fix = GnssDriver.parse(b.array());
         assertTrue(fix.isFinal());
-        assertEquals(50.889701, fix.latitude(), 1e-9);
-        assertEquals(7.872665, fix.longitude(), 1e-9);
+        assertEquals(50.109701, fix.latitude(), 1e-9);
+        assertEquals(8.202665, fix.longitude(), 1e-9);
         assertEquals(4.0, fix.accuracyMeters());
         assertEquals(0.9, fix.hdop(), 1e-6);
         assertEquals(3, fix.satellites().size());

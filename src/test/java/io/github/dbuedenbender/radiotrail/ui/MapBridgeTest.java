@@ -29,11 +29,11 @@ class MapBridgeTest {
 
     @Test
     void sightingAndTrackPointsUseJsonSyntax() {
-        assertEquals("[50.8800000,7.8700000,true,'Tag<br>AA:BB']",
-                MapBridge.sightingPoint(50.88, 7.87, true, "Tag<br>AA:BB"));
-        assertEquals("[50.8800000,7.8700000,false,'a\\'b']",
-                MapBridge.sightingPoint(50.88, 7.87, false, "a'b"));
-        assertEquals("[50.8800000,7.8700000,4.5]", MapBridge.trackPoint(new double[] {50.88, 7.87, 4.5}));
+        assertEquals("[50.1000000,8.2000000,true,'Tag<br>AA:BB']",
+                MapBridge.sightingPoint(50.10, 8.20, true, "Tag<br>AA:BB"));
+        assertEquals("[50.1000000,8.2000000,false,'a\\'b']",
+                MapBridge.sightingPoint(50.10, 8.20, false, "a'b"));
+        assertEquals("[50.1000000,8.2000000,4.5]", MapBridge.trackPoint(new double[] {50.10, 8.20, 4.5}));
     }
 
     @Test

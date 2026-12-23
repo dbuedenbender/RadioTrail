@@ -72,9 +72,9 @@ class RestartTest {
     @Test
     void measurementDataReachesTheNewInstance() throws IOException {
         Services before = services();
-        Fix fix = TestFixes.satellite(50.88, 8.05, T);
+        Fix fix = TestFixes.satellite(50.10, 8.20, T);
         before.position().restore(List.of(new Sample(T, fix, 0, 0, 12, -55),
-                new Sample(T.plusSeconds(1), TestFixes.satellite(50.8801, 8.05, T.plusSeconds(1)), 11, 0, 12, -56)),
+                new Sample(T.plusSeconds(1), TestFixes.satellite(50.1001, 8.20, T.plusSeconds(1)), 11, 0, 12, -56)),
                 List.of(new Waypoint(T, 50.0, 8.0, 4, "Start"), new Waypoint(T.plusSeconds(1), 50.1, 8.1, 6, "")));
         before.bluetooth().sightings().record("AA:BB", Text.literal("Tag"), null, true, -60, fix, T);
         before.cellular().sightings().record("LTE/1", Text.literal("Cell"), null, true, -90, fix, T);

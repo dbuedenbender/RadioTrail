@@ -19,8 +19,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 class TrackCalculatorTest {
 
     private static final long SECOND = 1_000_000_000L;
-    private static final double LAT = 50.878;
-    private static final double LON = 8.050;
+    private static final double LAT = 50.100;
+    private static final double LON = 8.200;
     /** Meters per degree of latitude (spherical model, as in TrackCalculator). */
     private static final double M_PER_DEG = Math.PI * 6_371_008.8 / 180;
 
