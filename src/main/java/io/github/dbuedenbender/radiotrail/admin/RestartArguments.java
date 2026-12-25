@@ -14,13 +14,18 @@ import java.util.List;
  * @param restoreSha256 SHA-256 of the backup, see {@link SessionStore#restore}
  * @param recordings    folder in which the new instance continues recording, null if recording is off; needed because
  *                      Windows may start the new instance with another account that has its own settings and folders
+ * @param bluetooth     folder with the Bluetooth names and log of the running instance, null if none; for the same reason
+ * @param bluetoothLog  the Bluetooth log is being saved
  */
-public record RestartArguments(String view, Path restoreFile, String restoreSha256, Path recordings) {
+public record RestartArguments(String view, Path restoreFile, String restoreSha256, Path recordings, Path bluetooth,
+        boolean bluetoothLog) {
 
     private static final String VIEW = "--view=";
     private static final String RESTORE = "--restore=";
     private static final String RESTORE_SHA256 = "--restore-sha256=";
     private static final String RECORDINGS = "--recordings=";
+    private static final String BLUETOOTH = "--bluetooth=";
+    private static final String BLUETOOTH_LOG = "--bluetooth-log";
 
     /** Unknown arguments are ignored. */
     public static RestartArguments parse(List<String> arguments) {
@@ -28,6 +33,8 @@ public record RestartArguments(String view, Path restoreFile, String restoreSha2
         Path restoreFile = null;
         String restoreSha256 = null;
         Path recordings = null;
+        Path bluetooth = null;
+        boolean bluetoothLog = false;
         for (String arg : arguments) {
             if (arg.startsWith(VIEW)) {
                 view = arg.substring(VIEW.length());
@@ -37,9 +44,13 @@ public record RestartArguments(String view, Path restoreFile, String restoreSha2
                 restoreSha256 = arg.substring(RESTORE_SHA256.length());
             } else if (arg.startsWith(RECORDINGS)) {
                 recordings = absolute(arg.substring(RECORDINGS.length()));
+            } else if (arg.startsWith(BLUETOOTH)) {
+                bluetooth = absolute(arg.substring(BLUETOOTH.length()));
+            } else if (arg.equals(BLUETOOTH_LOG)) {
+                bluetoothLog = true;
             }
         }
-        return new RestartArguments(view, restoreFile, restoreSha256, recordings);
+        return new RestartArguments(view, restoreFile, restoreSha256, recordings, bluetooth, bluetoothLog);
     }
 
     /** Null if invalid; a relative path would depend on the working directory of the elevated instance. */
@@ -52,7 +63,7 @@ public record RestartArguments(String view, Path restoreFile, String restoreSha2
         } catch (InvalidPathException e) {
             // logged below
         }
-        Diagnostics.log("Recording folder in the arguments is invalid and ignored");
+        Diagnostics.log("Folder in the arguments is invalid and ignored");
         return null;
     }
 
@@ -67,6 +78,12 @@ public record RestartArguments(String view, Path restoreFile, String restoreSha2
         }
         if (recordings != null) {
             arguments.add(RECORDINGS + recordings);
+        }
+        if (bluetooth != null) {
+            arguments.add(BLUETOOTH + bluetooth);
+        }
+        if (bluetoothLog) {
+            arguments.add(BLUETOOTH_LOG);
         }
         return arguments;
     }

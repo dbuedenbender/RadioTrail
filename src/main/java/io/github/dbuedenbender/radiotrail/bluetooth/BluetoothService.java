@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -117,6 +118,17 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
         log.add(contacts.watch(number, watched, Instant.now()));
     }
 
+    /** Contact that has or had this address, null if there is none. */
+    public BleContact contactWithAddress(String address) {
+        return contacts.contacts().stream().filter(c -> c.addresses().contains(address))
+                .max(Comparator.comparing(BleContact::lastSeen)).orElse(null);
+    }
+
+    /** false = names and marks could not be written to disk and are tried again. */
+    public boolean namesSaved() {
+        return contacts.namesSaved();
+    }
+
     /** Latest log entries, oldest first. */
     public List<ContactEvent> logEvents() {
         return log.events();
@@ -134,15 +146,22 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
     /** Records every advertisement of this contact, also after a change of its address (0 = none). */
     public void follow(int number) {
         BleContact contact = contacts.contact(number);
-        followedContact = contact == null ? 0 : contact.number();
-        track(contact == null ? 0 : contact.device().rawAddress());
+        synchronized (trackSamples) {
+            followedContact = contact == null ? 0 : contact.number();
+            track(contact == null ? 0 : contact.device().rawAddress());
+        }
     }
 
     /** Continues the live signal under the new address; the values so far belong to the same device. */
     private void followAddressChange() {
-        BleContact contact = followedContact == 0 ? null : contacts.contact(followedContact);
-        if (contact != null) {
-            synchronized (trackSamples) {
+        int followed = followedContact;
+        BleContact contact = followed == 0 ? null : contacts.contact(followed);
+        if (contact == null) {
+            return;
+        }
+        synchronized (trackSamples) {
+            // the user can have selected another device in the meantime
+            if (followedContact == followed) {
                 followedContact = contact.number();
                 trackedAddress = contact.device().rawAddress();
             }
@@ -189,6 +208,7 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
     public synchronized void stop() {
         super.stop();
         gattExecutor.shutdownNow();
+        log.flush();
     }
 
     private void received(long address, int rssi) {
@@ -238,6 +258,11 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
     }
 
     private void updateContacts(BluetoothSnapshot result) {
+        if (result.error() != null || !result.scanning()) {
+            contacts.receptionLost();
+            log.flush();
+            return;
+        }
         Fix fix = position.get();
         log.add(contacts.update(result.time(), result.devices(), SightingLog.usable(fix) ? fix : null));
         followAddressChange();

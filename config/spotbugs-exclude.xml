@@ -151,7 +151,8 @@
         <Class name="io.github.dbuedenbender.radiotrail.bluetooth.ContactTracker"/>
         <Or>
             <Field name="now"/>
-            <Field name="startedAt"/>
+            <Field name="receivingSince"/>
+            <Field name="receiving"/>
         </Or>
         <Bug pattern="IS2_INCONSISTENT_SYNC"/>
     </Match>

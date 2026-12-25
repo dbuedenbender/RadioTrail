@@ -50,8 +50,8 @@ final class ContactTracker {
     static final Duration KEEP = Duration.ofHours(1);
     static final int MAX_CONTACTS = 1_000;
     /** 1 h at a 3 s interval. */
-    private static final int MAX_SIGNAL = 1_200;
-    private static final int MAX_ADDRESSES = 50;
+    static final int MAX_SIGNAL = 1_200;
+    static final int MAX_ADDRESSES = 50;
     static final int MAX_NAME_LENGTH = 60;
 
     private static final class Entry {
@@ -100,7 +100,9 @@ final class ContactTracker {
     /** Numbers of merged contacts → number of the contact they belong to. */
     private final Map<Integer, Integer> merged = new HashMap<>();
     private final List<ContactEvent> pendingEvents = new ArrayList<>();
-    private Instant startedAt;
+    /** Start of the current phase of uninterrupted reception. */
+    private Instant receivingSince;
+    private boolean receiving;
     private Instant now;
     private Fix fix;
     private int lastNumber;
@@ -119,15 +121,26 @@ final class ContactTracker {
     synchronized List<ContactEvent> update(Instant time, List<BleDevice> devices, Fix position) {
         now = time;
         fix = position;
-        if (startedAt == null) {
-            startedAt = time;
+        if (!receiving) {
+            receiving = true;
+            receivingSince = time;
         }
+        names.retry();
         devices.stream().filter(d -> d.rawAddress() != 0).sorted(Comparator.comparing(BleDevice::firstSeen))
                 .forEach(this::observe);
         linkBySimilarity();
         entries.values().forEach(this::updateVisibility);
         forget();
         return takeEvents();
+    }
+
+    /** Nothing can be received at the moment: silence says nothing about the devices until reception resumes. */
+    synchronized void receptionLost() {
+        receiving = false;
+    }
+
+    synchronized boolean namesSaved() {
+        return names.saved();
     }
 
     private void observe(BleDevice d) {
@@ -138,7 +151,7 @@ final class ContactTracker {
                 return;
             }
             retired.remove(d.rawAddress());
-            entry = new Entry(++lastNumber, d, d.firstSeen().isBefore(startedAt.plus(INVENTORY)));
+            entry = new Entry(++lastNumber, d, d.firstSeen().isBefore(receivingSince.plus(INVENTORY)));
             entries.put(entry.number, entry);
             byAddress.put(d.rawAddress(), entry);
         }
@@ -166,11 +179,13 @@ final class ContactTracker {
         }
         Entry owner = byKey.get(best.value());
         if (owner == null) {
-            byKey.remove(entry.key, entry);
+            String previous = entry.key;
+            byKey.remove(previous, entry);
             entry.identity = best.identity();
             entry.key = best.value();
             byKey.put(entry.key, entry);
             applyStoredName(entry);
+            forgetStored(previous, entry);
             settle(entry);
         } else if (owner.silentSince(entry.addressSince, now)) {
             merge(entry, owner, false);
@@ -187,6 +202,13 @@ final class ContactTracker {
         }
         entry.watched |= storedWatch;
         store(entry);
+    }
+
+    /** The name has moved to the better identifier; under the old one it would come back after being removed. */
+    private void forgetStored(String previous, Entry entry) {
+        if (previous != null && !previous.equals(entry.key)) {
+            names.put(previous, null, false);
+        }
     }
 
     private void store(Entry entry) {
@@ -207,7 +229,8 @@ final class ContactTracker {
                 links.put(entry, previous.get(0));
             }
         }
-        links.forEach((entry, old) -> merge(entry, old, true));
+        // the old one can itself have been merged a moment ago
+        links.forEach((entry, old) -> merge(entry, find(old.number), true));
         undecided.stream().filter(e -> !links.containsKey(e)).forEach(this::settle);
     }
 
@@ -259,6 +282,7 @@ final class ContactTracker {
         }
         contact.watched |= entry.watched;
         store(contact);
+        forgetStored(entry.key, contact);
         byAddress.put(contact.device.rawAddress(), contact);
         if (changed) {
             log(contact, ContactEvent.Type.ADDRESS_CHANGED, false,
@@ -276,7 +300,9 @@ final class ContactTracker {
     }
 
     private void updateVisibility(Entry entry) {
-        boolean heard = !entry.lastSeen.isBefore(now.minus(LOST_AFTER));
+        // after an interruption every device first gets the time to be heard again
+        boolean heard = !entry.lastSeen.isBefore(now.minus(LOST_AFTER))
+                || entry.visible && now.isBefore(receivingSince.plus(LOST_AFTER));
         if (heard == entry.visible) {
             return;
         }
@@ -326,7 +352,7 @@ final class ContactTracker {
     private BleContact view(Entry e) {
         boolean fresh = !e.inventory && !e.known && e.customName == null
                 && !e.firstSeen.isBefore(now.minus(FRESH_FOR));
-        return new BleContact(e.number, e.identity, e.guessed, e.customName, e.watched, fresh, e.visible, e.device,
+        return new BleContact(e.number, e.identity, e.guessed, e.customName, e.watched, fresh, e.visible && receiving, e.device,
                 e.firstSeen, e.lastSeen, List.copyOf(e.addresses), List.copyOf(e.signal));
     }
 

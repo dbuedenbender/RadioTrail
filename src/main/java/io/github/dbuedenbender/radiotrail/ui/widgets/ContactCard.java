@@ -82,7 +82,7 @@ public final class ContactCard extends VBox {
         Ui.tip(find, "ble.contact.find.tip");
         buttons = new HBox(8, watch, find);
         getChildren().addAll(title, facts, nameRow, buttons, recognition);
-        show(null, Instant.now());
+        show(null, 0, true, Instant.now());
     }
 
     private void save() {
@@ -93,8 +93,15 @@ public final class ContactCard extends VBox {
         }
     }
 
-    /** @param c null = nothing selected */
-    public void show(BleContact c, Instant now) {
+    /**
+     * @param c        null = nothing selected
+     * @param previous number under which {@code c} was selected; differs from its own if it was merged into another
+     * @param saved    names given by the user are on disk
+     */
+    public void show(BleContact c, int previous, boolean saved, Instant now) {
+        if (c != null && previous == number) {
+            number = c.number(); // still the same device: a name being typed stays
+        }
         boolean any = c != null;
         for (Region region : new Region[] {nameRow, buttons, recognition}) {
             region.setVisible(any);
@@ -120,7 +127,8 @@ public final class ContactCard extends VBox {
         watch.setSelected(c.watched());
         watch.setText(I18n.t(c.watched() ? "ble.contact.watching" : "ble.contact.watch"));
         recognition.setText(I18n.t(c.identity().label()) + ": "
-                + I18n.t(c.identity() == ContactIdentity.SESSION ? "ble.contact.sessionName" : "ble.contact.savedName"));
+                + I18n.t(c.identity() == ContactIdentity.SESSION ? "ble.contact.sessionName"
+                : saved ? "ble.contact.savedName" : "ble.contact.unsavedName"));
         String explanation = ContactPresenter.recognition(c);
         if (!explanation.equals(recognitionTip.getText())) {
             recognitionTip.setText(explanation);

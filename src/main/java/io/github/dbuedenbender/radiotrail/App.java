@@ -72,7 +72,7 @@ public class App extends Application {
     public void start(Stage stage) throws IOException {
         Diagnostics.log("Starting UI");
         RestartArguments arguments = RestartArguments.parse(getParameters().getRaw());
-        createServices(arguments.recordings());
+        createServices(arguments);
         services.start("maps");
 
         Navigator navigator = new Navigator(stage, context);
@@ -110,13 +110,13 @@ public class App extends Application {
     /**
      * Services with the Windows sources; the models attach before the start so that no result is lost.
      *
-     * @param recordings folder in which the instance before the restart was recording, null if it was not
+     * @param arguments what the instance before the restart passed on
      */
-    private void createServices(Path recordings) {
+    private void createServices(RestartArguments arguments) {
+        Path recordings = arguments.recordings();
         position = new GeoPositionService(WindowsLocation::new, 1000);
         wifi = new WifiService(WifiScanner::new);
-        bluetooth = new BluetoothService(BluetoothScanner::new, GattReader::read, position::currentFix,
-                dataFolder("bluetooth"), Preferences.userNodeForPackage(BluetoothService.class));
+        bluetooth = bluetoothService(arguments);
         cellular = new CellularService(CellularScanner::new, position::currentFix);
         gnss = new GnssService(WindowsSatelliteSource::new, Elevation.isElevated());
         maps = new MapService();
@@ -143,6 +143,19 @@ public class App extends Application {
                 new SessionStore(position, bluetooth, cellular), timeServer,
                 recorder, events, new RecordingModel(),
                 new RecorderModel(recorder), new EventModel(events), new BluetoothViewModel());
+    }
+
+    /** With the folder of another account, its names and log are continued for this run without changing own settings. */
+    private BluetoothService bluetoothService(RestartArguments arguments) {
+        Path own = dataFolder("bluetooth");
+        boolean foreign = arguments.bluetooth() != null && !arguments.bluetooth().equals(own);
+        BluetoothService service = new BluetoothService(BluetoothScanner::new, GattReader::read, position::currentFix,
+                foreign ? arguments.bluetooth() : own,
+                foreign ? null : Preferences.userNodeForPackage(BluetoothService.class));
+        if (foreign) {
+            service.setLogging(arguments.bluetoothLog());
+        }
+        return service;
     }
 
     private static Path recordingFolder() {

@@ -200,4 +200,94 @@ class ContactTrackerTest {
         t.rename(1, "Phone", START);
         assertFalse(Files.exists(file));
     }
+
+    /** A day with 40 phones that change their address every 15 minutes: nothing may pile up. */
+    @Test
+    void staysBoundedOverADay() {
+        int most = 0;
+        for (int second = 0; second < 24 * 3600; second += 3) {
+            int now = second;
+            List<BleDevice> devices = new ArrayList<>();
+            for (int phone = 0; phone < 40; phone++) {
+                int period = (now + phone * 20) / 900;
+                int from = Math.max(0, period * 900 - phone * 20);
+                long address = 0x5A_00_00_00_00_00L + phone * 1000L + period;
+                devices.add(phone(address, -40 - phone, from, Integer.MAX_VALUE).at(now));
+            }
+            tracker.update(START.plusSeconds(now), devices, null);
+            most = Math.max(most, tracker.contacts().size());
+        }
+        assertTrue(most <= ContactTracker.MAX_CONTACTS, "most contacts at a time: " + most);
+        assertTrue(tracker.contacts().stream().allMatch(c -> c.signal().size() <= ContactTracker.MAX_SIGNAL
+                && c.addresses().size() <= ContactTracker.MAX_ADDRESSES));
+        assertEquals(40, tracker.contacts().stream().filter(BleContact::visible).count());
+    }
+
+    @Test
+    void interruptedReceptionIsNotADisappearance() {
+        run(0, 90, phone(A, -60, 0, 90));
+        tracker.receptionLost();
+        assertFalse(tracker.contacts().get(0).visible(), "nothing is in range while Bluetooth is off");
+        // back after five minutes: A still there, B has been around as well
+        run(390, 450, phone(A, -60, 392, 450), phone(B, -80, 395, 450));
+        assertFalse(types().contains(Type.LOST));
+        assertTrue(events.stream().noneMatch(ContactEvent::newDevice));
+    }
+
+    @Test
+    void chainOfAddressChangesInOnePassKeepsTheDevice() {
+        run(0, 102, phone(A, -50, 0, 87), phone(B, -60, 88, 89), phone(C, -70, 90, 120));
+        run(105, 120, phone(A, -50, 0, 87), phone(B, -60, 88, 89), phone(C, -70, 90, 120));
+        assertTrue(tracker.contacts().stream().anyMatch(c -> c.device().rawAddress() == C && c.visible()));
+    }
+
+    @Test
+    void removedNameDoesNotComeBackUnderTheOldIdentifier(@TempDir Path folder) throws Exception {
+        Path file = folder.resolve("names.properties");
+        ContactTracker t = new ContactTracker(new ContactNames(file));
+        t.update(START, List.of(named(A, 0, 9).at(0)), null);
+        t.rename(1, "Keys", START);
+        assertTrue(Files.readString(file).contains("Keys"));
+        Map<Text, Text> id = Map.of(Text.of("ble.read.uuid"), Text.literal("u"), Text.of("ble.read.major"),
+                Text.literal("1"), Text.of("ble.read.minor"), Text.literal("2"));
+        t.update(START.plusSeconds(3), List.of(new Sender(A, "Watch", null, id, -60, 0, 9).at(3)), null);
+        assertEquals("Keys", t.contact(1).customName());
+        t.rename(1, null, START.plusSeconds(4));
+        assertFalse(Files.readString(file).contains("Keys"));
+    }
+
+    @Test
+    void twoInstancesKeepEachOthersNames(@TempDir Path folder) {
+        Path file = folder.resolve("names.properties");
+        ContactNames first = new ContactNames(file);
+        ContactNames second = new ContactNames(file);
+        first.put("a", "Keys", false);
+        second.put("b", null, true);
+        ContactNames later = new ContactNames(file);
+        assertEquals("Keys", later.name("a"));
+        assertTrue(later.watched("b"));
+    }
+
+    @Test
+    void damagedNamesAreSetAsideAndFailedWritesRepeated(@TempDir Path folder) throws Exception {
+        Path file = folder.resolve("names.properties");
+        Files.writeString(file, "name.a=\\uXYZ");
+        ContactNames names = new ContactNames(file);
+        names.put("b", "Bag", false);
+        assertTrue(names.saved());
+        assertEquals("Bag", new ContactNames(file).name("b"));
+        try (var files = Files.list(folder)) {
+            assertEquals(1, files.filter(f -> f.toString().endsWith(".damaged")).count());
+        }
+
+        Path blocked = folder.resolve("blocked");
+        Files.writeString(blocked, "a file instead of the folder");
+        ContactNames waiting = new ContactNames(blocked.resolve("names.properties"));
+        waiting.put("c", "Cup", false);
+        assertFalse(waiting.saved());
+        Files.delete(blocked);
+        waiting.retry();
+        assertTrue(waiting.saved());
+        assertEquals("Cup", new ContactNames(blocked.resolve("names.properties")).name("c"));
+    }
 }

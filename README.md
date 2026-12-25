@@ -28,11 +28,11 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/bluetooth.webp" alt="Bluetooth: live signal of one device for tracking it down"></td>
+    <td width="50%"><img src="docs/images/bluetooth.webp" alt="Bluetooth: radar with all devices in range, two new ones highlighted and one followed"></td>
     <td width="50%"><img src="docs/images/wifi.webp" alt="Wi-Fi: channel usage on 2.4 GHz and 5/6 GHz"></td>
   </tr>
   <tr>
-    <td><sub><b>Bluetooth</b> – live signal of a single device: walk around and follow <i>warmer</i> / <i>colder</i>.</sub></td>
+    <td><sub><b>Bluetooth</b> – radar of the devices around the laptop (invented examples): yellow = new, blue = followed.</sub></td>
     <td><sub><b>Wi-Fi</b> – channel usage on 2.4 GHz and 5/6 GHz; dark = strong signal.</sub></td>
   </tr>
 </table>
@@ -253,7 +253,7 @@ Measurement points and waypoints are kept in memory. They are written to disk on
 
 - You export them. For more than 10,000 points, the export is first prepared in a temporary file (`%TEMP%\radiotrail-export-*`), which is deleted afterwards.
 - You switch on *Record continuously*. Every changed measurement point, the current values every 10 minutes and every waypoint are then written to the recordings folder, including position and time. The setting is kept for the next start, and the status bar shows the state of the recording. Each program start, each time you switch it on and each *Reset track* begins a new file. A long recording continues in a new file after 24 hours or 200,000 entries, so that RadioTrail can open each of them. RadioTrail never deletes these files.
-- You restart the application as administrator. The session handoff file (see above) also contains the sightings. If recording is on, the elevated instance continues it in a new file in the same folder, even if you confirm with a different administrator account. The settings of that account do not change.
+- You restart the application as administrator. The session handoff file (see above) also contains the sightings. If recording is on, the elevated instance continues it in a new file in the same folder, even if you confirm with a different administrator account. The same applies to the Bluetooth names and log. The settings of that account do not change.
 
 With *Save log* on the Bluetooth page, RadioTrail writes when each device appeared, disappeared or changed its address, plus the readings of all visible devices every minute. The file contains your own position as well as device addresses and transmitted names, which can be personal data of other people. The setting is kept for the next start, and RadioTrail never deletes these files.
 

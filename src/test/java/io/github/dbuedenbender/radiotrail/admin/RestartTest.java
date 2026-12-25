@@ -47,9 +47,10 @@ class RestartTest {
     void argumentsSurviveTheWindowsCommandLine() {
         Path backup = Path.of("C:\\Users\\Max Muster\\AppData\\Local\\Temp\\radiotrail-session-1.bin");
         RestartArguments sent = new RestartArguments("satellites", backup, "ab12",
-                Path.of("Max Muster", "recordings").toAbsolutePath());
+                Path.of("Max Muster", "recordings").toAbsolutePath(),
+                Path.of("Max Muster", "bluetooth").toAbsolutePath(), true);
         List<String> command = Elevation.relaunchCommand(sent.toList());
-        assertEquals(sent.toList(), command.subList(command.size() - 4, command.size()));
+        assertEquals(sent.toList(), command.subList(command.size() - 6, command.size()));
         assertEquals(sent, RestartArguments.parse(command));
     }
 
@@ -80,7 +81,7 @@ class RestartTest {
         before.cellular().sightings().record("LTE/1", Text.literal("Cell"), null, true, -90, fix, T);
         Path backup = before.store().save();
         RestartArguments arguments = RestartArguments.parse(
-                new RestartArguments("satellites", backup, SessionStore.sha256(backup), null).toList());
+                new RestartArguments("satellites", backup, SessionStore.sha256(backup), null, null, false).toList());
 
         Services after = services();
         assertEquals(2, after.store().restore(arguments.restoreFile(), arguments.restoreSha256()));

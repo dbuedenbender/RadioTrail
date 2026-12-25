@@ -79,10 +79,12 @@ public final class ContactLog {
         if (on == enabled || folder == null) {
             return;
         }
+        if (on) {
+            file = null;
+        }
         enabled = on;
-        file = null;
-        pending.clear();
-        error = null;
+        // when switching off, rows held back by an error still follow as soon as it works again
+        flush();
         if (preferences != null) {
             preferences.putBoolean(PREF_ENABLED, on);
         }
@@ -110,23 +112,31 @@ public final class ContactLog {
 
     /** Writes what is waiting; call regularly, so that rows held back by an error follow. */
     synchronized void flush() {
-        if (!enabled || pending.isEmpty()) {
+        if (pending.isEmpty()) {
+            closeIfOff();
             return;
         }
         try {
             LocalDateTime local = LocalDateTime.now();
-            if (file == null || !local.toLocalDate().equals(fileDay)) {
+            if (file == null || !local.toLocalDate().equals(fileDay) || !Files.exists(file)) {
                 file = create(local);
                 fileDay = local.toLocalDate();
             }
             append(file, String.join("", pending));
             pending.clear();
             error = null;
+            closeIfOff();
         } catch (IOException | RuntimeException e) {
             if (error == null) {
                 Diagnostics.error("Bluetooth log not written", e);
             }
             error = Text.of("ble.log.error", BackgroundService.describe(e));
+        }
+    }
+
+    private void closeIfOff() {
+        if (!enabled) {
+            file = null;
         }
     }
 
@@ -137,13 +147,20 @@ public final class ContactLog {
         for (int i = 2; Files.exists(path); i++) {
             path = folder.resolve(base + "_" + i + ".csv");
         }
-        Files.writeString(path, Csv.head(I18n.t("csv.ble.log.header")), StandardOpenOption.CREATE_NEW);
+        Files.createFile(path);
+        try {
+            Files.writeString(path, Csv.head(I18n.t("csv.ble.log.header")));
+        } catch (IOException | RuntimeException e) {
+            // otherwise a full disk would leave another empty file with every attempt
+            Files.deleteIfExists(path);
+            throw e;
+        }
         return path;
     }
 
     /** All rows or none, so that they can be written again after an error. */
     private static void append(Path path, String rows) throws IOException {
-        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE)) {
             long length = channel.size();
             ByteBuffer bytes = ByteBuffer.wrap(rows.getBytes(StandardCharsets.UTF_8));
             try {

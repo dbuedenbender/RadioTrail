@@ -67,4 +67,40 @@ class ContactLogTest {
         log.setEnabled(true);
         assertEquals(false, log.enabled());
     }
+
+    @Test
+    void deletedFileOrFolderIsCreatedAgainWithHeader(@TempDir Path folder) throws Exception {
+        Path logs = folder.resolve("bluetooth");
+        ContactLog log = new ContactLog(logs, null);
+        log.setEnabled(true);
+        log.add(List.of(event(1, Type.APPEARED)));
+        Files.delete(log.status().file());
+        log.add(List.of(event(2, Type.LOST)));
+        assertEquals(2, Files.readAllLines(log.status().file()).size());
+
+        Files.delete(log.status().file());
+        Files.delete(logs);
+        log.add(List.of(event(3, Type.LOST)));
+        assertNull(log.status().error());
+        assertEquals(2, Files.readAllLines(log.status().file()).size());
+    }
+
+    @Test
+    void waitingRowsAreStillWrittenAfterSwitchingOff(@TempDir Path folder) throws Exception {
+        Path blocked = folder.resolve("log");
+        Files.writeString(blocked, "a file instead of the folder");
+        ContactLog log = new ContactLog(blocked, null);
+        log.setEnabled(true);
+        log.add(List.of(event(1, Type.APPEARED)));
+        log.setEnabled(false);
+        assertNotNull(log.status().error());
+
+        Files.delete(blocked);
+        log.flush();
+        assertNull(log.status().error());
+        assertNull(log.status().file(), "closed");
+        try (var files = Files.list(blocked)) {
+            assertEquals(2, Files.readAllLines(files.findFirst().orElseThrow()).size());
+        }
+    }
 }

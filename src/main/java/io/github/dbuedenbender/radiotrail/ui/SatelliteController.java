@@ -20,6 +20,10 @@ import io.github.dbuedenbender.radiotrail.track.TrackRecorder;
 import io.github.dbuedenbender.radiotrail.admin.Elevation;
 import io.github.dbuedenbender.radiotrail.admin.RestartArguments;
 import io.github.dbuedenbender.radiotrail.admin.SessionStore;
+import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothSample;
+import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothService;
+import io.github.dbuedenbender.radiotrail.bluetooth.BluetoothSnapshot;
+import io.github.dbuedenbender.radiotrail.bluetooth.ContactLog;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -93,6 +97,7 @@ public class SatelliteController implements ViewLifecycle {
 
     private final SntpServer timeServer;
     private final TrackRecorder recorder;
+    private final ServiceModel<BluetoothSnapshot, BluetoothSample, BluetoothService> bluetooth;
     private final Timeline timeTicker = new Timeline(new KeyFrame(javafx.util.Duration.seconds(1), e -> showTime()));
     private String ntpError;
     private Map<Integer, SatelliteTracker.Stats> stats = Map.of();
@@ -103,6 +108,7 @@ public class SatelliteController implements ViewLifecycle {
         this.sessions = context.sessions();
         this.timeServer = context.timeServer();
         this.recorder = context.recorder();
+        this.bluetooth = context.bluetooth();
     }
 
     @FXML
@@ -376,12 +382,14 @@ public class SatelliteController implements ViewLifecycle {
             return;
         }
         Path recordings = recorder.enabled() ? recorder.folder() : null;
+        ContactLog.Status bluetoothLog = bluetooth.query(BluetoothService::logStatus);
         elevating = true;
         statusLabel.setText(I18n.t("gnss.elevate.asking"));
         // ShellExecute only returns once the UAC prompt is answered; on the FX thread the window would freeze
         Thread.ofPlatform().daemon().name("elevate").start(() -> {
             boolean started = Elevation.relaunchElevated(
-                    new RestartArguments("satellites", session, sha256, recordings).toList());
+                    new RestartArguments("satellites", session, sha256, recordings, bluetoothLog.folder(),
+                            bluetoothLog.enabled()).toList());
             Platform.runLater(() -> elevated(started, session));
         });
     }

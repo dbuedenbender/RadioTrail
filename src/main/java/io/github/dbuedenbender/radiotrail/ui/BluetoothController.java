@@ -372,8 +372,7 @@ public class BluetoothController implements ViewLifecycle {
         deviceTable.setRowFactory(table -> {
             TableRow<BleDevice> row = new TableRow<>();
             row.setOnMouseClicked(e -> {
-                if (e.getClickCount() == 2 && !row.isEmpty()) {
-                    select(row.getItem());
+                if (e.getClickCount() == 2 && !row.isEmpty() && select(row.getItem())) {
                     tabs.getSelectionModel().select(detailTab);
                 }
             });
@@ -438,10 +437,15 @@ public class BluetoothController implements ViewLifecycle {
         }
     }
 
-    private void select(BleDevice device) {
-        bluetooth.query(BluetoothService::contacts).stream()
-                .filter(c -> c.device().rawAddress() == device.rawAddress()).findFirst()
-                .ifPresent(c -> select(c.number()));
+    /** @return false if the device cannot be followed because it sends no address */
+    private boolean select(BleDevice device) {
+        BleContact contact = bluetooth.query(service -> service.contactWithAddress(device.address()));
+        if (contact == null) {
+            statusLabel.setText(I18n.t("ble.select.anonymous"));
+            return false;
+        }
+        select(contact.number());
+        return true;
     }
 
     /** Selects a device and opens the live search. */
@@ -489,7 +493,7 @@ public class BluetoothController implements ViewLifecycle {
             refreshing = false;
         }
         radar.show(RadarLayout.layout(shown, now), current);
-        contactCard.show(selected, now);
+        contactCard.show(selected, number, bluetooth.query(BluetoothService::namesSaved), now);
         detailHolder.getChildren().setAll(selected == null ? noDevicePane : detailPane);
         if (selected == null) {
             detailPane.show(null);
