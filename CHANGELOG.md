@@ -15,8 +15,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Waypoints with an optional note (`Ctrl+M`), shown on the map and included in GPX and CSV exports. "Reset track" deletes them as well.
 - Events: hints and a list for a lost position, an accuracy worse than a chosen limit, and Wi-Fi connection changes.
 
+- Bluetooth: radar with all devices in range at their estimated distance. New devices are highlighted; every device can be named and followed.
+- Bluetooth: chart with the signal of all devices over 5, 15 or 60 minutes.
+- Bluetooth: log of devices that appear, disappear, return or change their address, with CSV export. "Save log" also writes it to `%LOCALAPPDATA%\RadioTrail\bluetooth`; off by default.
+- Bluetooth: optional notices about new devices, shown only on the Bluetooth page and off after every start.
+- Bluetooth: a device that changes its address keeps its entry if it can be recognized by beacon identifier or name. Without either, the new address is linked only if exactly one device matches, and the link is marked as assumed.
+
 ### Changed
 
+- Bluetooth page: reorganized into radar, device search, signal history, log and further data.
 - CSV exports of measurement points have one more column at the end for waypoints. Times in UTC always have at least milliseconds. GPX exports also contain accuracy, speed, Wi-Fi signal and other values as extensions.
 - Suggested export file names contain the date in ISO format and the time to the minute, e.g. `radiotrail_2026-12-23_1643.csv`.
 

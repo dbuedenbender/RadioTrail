@@ -12,6 +12,7 @@ import io.github.dbuedenbender.radiotrail.gnss.GnssSnapshot;
 import io.github.dbuedenbender.radiotrail.map.MapService;
 import io.github.dbuedenbender.radiotrail.time.SntpServer;
 import io.github.dbuedenbender.radiotrail.track.TrackRecorder;
+import io.github.dbuedenbender.radiotrail.ui.model.BluetoothViewModel;
 import io.github.dbuedenbender.radiotrail.ui.model.EventModel;
 import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
 import io.github.dbuedenbender.radiotrail.ui.model.RecorderModel;
@@ -38,5 +39,6 @@ public record AppContext(
         EventMonitor events,
         RecordingModel recordings,
         RecorderModel recorderModel,
-        EventModel eventModel) {
+        EventModel eventModel,
+        BluetoothViewModel bluetoothView) {
 }

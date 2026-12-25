@@ -3,10 +3,17 @@
 <?import javafx.scene.chart.LineChart?>
 <?import javafx.scene.chart.NumberAxis?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.MenuButton?>
+<?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -14,84 +21,182 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox styleClass="view" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.BluetoothController">
+<StackPane xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.BluetoothController">
+    <fx:define>
+        <ToggleGroup fx:id="filterGroup" />
+        <ToggleGroup fx:id="windowGroup" />
+    </fx:define>
     <children>
-        <HBox styleClass="view-header">
+        <VBox styleClass="view">
             <children>
-                <VBox spacing="2.0">
+                <HBox styleClass="view-header">
                     <children>
-                        <Label text="%ble.title" styleClass="view-title" minWidth="-Infinity" />
-                        <Label fx:id="statusLabel" styleClass="view-subtitle" wrapText="true" />
-                    </children>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS" />
-                <Button minWidth="-Infinity" text="%ble.rescan" onAction="#rescan" styleClass="primary">
-                    <tooltip><Tooltip text="%ble.rescan.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                </Button>
-                <Button minWidth="-Infinity" text="%ble.export" onAction="#exportCsv">
-                    <tooltip><Tooltip text="%ble.export.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                </Button>
-                <Button minWidth="-Infinity" text="%ble.sightings.export" onAction="#exportSightings">
-                    <tooltip><Tooltip text="%ble.sightings.export.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                </Button>
-            </children>
-        </HBox>
-        <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-            <tabs>
-                <Tab text="%ble.tab.devices">
-                    <tooltip><Tooltip text="%ble.tab.devices.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                    <content>
-                        <VBox styleClass="tab-content">
+                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                             <children>
-                                <VBox styleClass="card" spacing="10.0">
+                                <Label text="%ble.title" styleClass="view-title" minWidth="-Infinity" />
+                                <Label fx:id="statusLabel" styleClass="view-subtitle" wrapText="true" />
+                            </children>
+                        </VBox>
+                        <CheckBox fx:id="noticesBox" minWidth="-Infinity" text="%ble.notices" onAction="#toggleNotices">
+                            <tooltip><Tooltip text="%ble.notices.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </CheckBox>
+                        <CheckBox fx:id="logBox" minWidth="-Infinity" text="%ble.log.write" onAction="#toggleLog">
+                            <tooltip><Tooltip text="%ble.log.write.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                        </CheckBox>
+                        <MenuButton minWidth="-Infinity" text="%ble.more">
+                            <items>
+                                <MenuItem text="%ble.rescan" onAction="#rescan" />
+                                <MenuItem text="%ble.export" onAction="#exportCsv" />
+                                <MenuItem text="%ble.sightings.export" onAction="#exportSightings" />
+                            </items>
+                        </MenuButton>
+                    </children>
+                </HBox>
+                <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                    <tabs>
+                        <Tab text="%ble.tab.radar">
+                            <tooltip><Tooltip text="%ble.tab.radar.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                            <content>
+                                <HBox styleClass="tab-content">
                                     <children>
-                                        <Label text="%ble.card.adapter" styleClass="card-title" />
-                                        <GridPane fx:id="adapterGrid" hgap="24.0" vgap="6.0" />
+                                        <VBox styleClass="card" spacing="6.0" HBox.hgrow="ALWAYS">
+                                            <children>
+                                                <StackPane fx:id="radarHolder" VBox.vgrow="ALWAYS" />
+                                                <Label text="%ble.radar.hint" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                                            </children>
+                                        </VBox>
+                                        <VBox fx:id="contactSide" spacing="10.0" minWidth="370.0" prefWidth="390.0" maxWidth="390.0">
+                                            <children>
+                                                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                                    <children>
+                                                        <ToggleButton text="%ble.filter.all" userData="ALL" selected="true" toggleGroup="$filterGroup" styleClass="segment" minWidth="-Infinity" />
+                                                        <ToggleButton text="%ble.filter.new" userData="FRESH" toggleGroup="$filterGroup" styleClass="segment" minWidth="-Infinity">
+                                                            <tooltip><Tooltip text="%ble.filter.new.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                                        </ToggleButton>
+                                                        <ToggleButton text="%ble.filter.watched" userData="WATCHED" toggleGroup="$filterGroup" styleClass="segment" minWidth="-Infinity" />
+                                                        <TextField fx:id="searchField" promptText="%ble.search" HBox.hgrow="ALWAYS" />
+                                                    </children>
+                                                </HBox>
+                                                <Label fx:id="contactSummary" styleClass="hint" />
+                                                <TableView fx:id="contactTable" VBox.vgrow="ALWAYS" />
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </HBox>
+                            </content>
+                        </Tab>
+                        <Tab fx:id="detailTab" text="%ble.tab.detail">
+                            <tooltip><Tooltip text="%ble.tab.detail.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                            <content>
+                                <StackPane fx:id="detailHolder" styleClass="tab-content" />
+                            </content>
+                        </Tab>
+                        <Tab fx:id="signalTab" text="%ble.tab.signals">
+                            <tooltip><Tooltip text="%ble.tab.signals.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                            <content>
+                                <VBox styleClass="tab-content">
+                                    <children>
+                                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                            <children>
+                                                <ToggleButton text="%ble.window.5" userData="5" selected="true" toggleGroup="$windowGroup" styleClass="segment" minWidth="-Infinity" />
+                                                <ToggleButton text="%ble.window.15" userData="15" toggleGroup="$windowGroup" styleClass="segment" minWidth="-Infinity" />
+                                                <ToggleButton text="%ble.window.60" userData="60" toggleGroup="$windowGroup" styleClass="segment" minWidth="-Infinity" />
+                                                <Label text="%ble.signals.hint" styleClass="hint" wrapText="true" />
+                                            </children>
+                                        </HBox>
+                                        <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                            <children>
+                                                <StackPane fx:id="signalHolder" styleClass="card" HBox.hgrow="ALWAYS" />
+                                                <ListView fx:id="signalLegend" styleClass="event-list" minWidth="230.0" prefWidth="250.0" />
+                                            </children>
+                                        </HBox>
                                     </children>
                                 </VBox>
-                                <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" />
-                                <TableView fx:id="deviceTable" VBox.vgrow="ALWAYS" />
-                            </children>
-                        </VBox>
-                    </content>
-                </Tab>
-                <Tab fx:id="detailTab" text="%ble.tab.detail">
-                    <tooltip><Tooltip text="%ble.tab.detail.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                    <content>
-                        <StackPane fx:id="detailHolder" styleClass="tab-content" />
-                    </content>
-                </Tab>
-                <Tab text="%ble.tab.paired">
-                    <tooltip><Tooltip text="%ble.tab.paired.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                    <content>
-                        <VBox styleClass="tab-content">
-                            <children>
-                                <Label text="%ble.paired.hint" styleClass="hint" wrapText="true" />
-                                <TableView fx:id="pairedTable" VBox.vgrow="ALWAYS" />
-                            </children>
-                        </VBox>
-                    </content>
-                </Tab>
-                <Tab text="%ble.tab.types">
-                    <tooltip><Tooltip text="%ble.tab.types.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                    <content>
-                        <HBox fx:id="typesBox" styleClass="tab-content" spacing="16.0" />
-                    </content>
-                </Tab>
-                <Tab text="%ble.tab.history">
-                    <tooltip><Tooltip text="%ble.tab.history.tip" wrapText="true" maxWidth="380.0" /></tooltip>
-                    <content>
-                        <VBox styleClass="tab-content">
-                            <children>
-                                <LineChart fx:id="countChart" title="%chart.bleCount" styleClass="card" createSymbols="false" animated="false" VBox.vgrow="ALWAYS">
-                                    <xAxis><NumberAxis label="%chart.minutes" autoRanging="false" lowerBound="-60" upperBound="0" tickUnit="5" /></xAxis>
-                                    <yAxis><NumberAxis label="%chart.count" forceZeroInRange="true" /></yAxis>
-                                </LineChart>
-                            </children>
-                        </VBox>
-                    </content>
-                </Tab>
-            </tabs>
-        </TabPane>
+                            </content>
+                        </Tab>
+                        <Tab text="%ble.tab.log">
+                            <tooltip><Tooltip text="%ble.tab.log.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                            <content>
+                                <VBox styleClass="tab-content">
+                                    <children>
+                                        <HBox spacing="12.0" alignment="CENTER_LEFT">
+                                            <children>
+                                                <CheckBox fx:id="logSelectedBox" text="%ble.log.selected" minWidth="-Infinity" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Button text="%ble.log.export" onAction="#exportLog" minWidth="-Infinity">
+                                                    <tooltip><Tooltip text="%ble.log.export.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                                </Button>
+                                                <Button text="%ble.log.folder" onAction="#openLogFolder" minWidth="-Infinity">
+                                                    <tooltip><Tooltip text="%ble.log.folder.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                                </Button>
+                                            </children>
+                                        </HBox>
+                                        <Label fx:id="logStatus" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                                        <TableView fx:id="logTable" VBox.vgrow="ALWAYS" />
+                                    </children>
+                                </VBox>
+                            </content>
+                        </Tab>
+                        <Tab text="%ble.tab.more">
+                            <tooltip><Tooltip text="%ble.tab.more.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                            <content>
+                                <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="sub-tabs">
+                                    <tabs>
+                                        <Tab text="%ble.tab.devices">
+                                            <tooltip><Tooltip text="%ble.tab.devices.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                            <content>
+                                                <VBox styleClass="tab-content">
+                                                    <children>
+                                                        <VBox styleClass="card" spacing="10.0">
+                                                            <children>
+                                                                <Label text="%ble.card.adapter" styleClass="card-title" />
+                                                                <GridPane fx:id="adapterGrid" hgap="24.0" vgap="6.0" />
+                                                            </children>
+                                                        </VBox>
+                                                        <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" />
+                                                        <TableView fx:id="deviceTable" VBox.vgrow="ALWAYS" />
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                        </Tab>
+                                        <Tab text="%ble.tab.paired">
+                                            <tooltip><Tooltip text="%ble.tab.paired.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                            <content>
+                                                <VBox styleClass="tab-content">
+                                                    <children>
+                                                        <Label text="%ble.paired.hint" styleClass="hint" wrapText="true" />
+                                                        <TableView fx:id="pairedTable" VBox.vgrow="ALWAYS" />
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                        </Tab>
+                                        <Tab text="%ble.tab.types">
+                                            <tooltip><Tooltip text="%ble.tab.types.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                            <content>
+                                                <HBox fx:id="typesBox" styleClass="tab-content" spacing="16.0" />
+                                            </content>
+                                        </Tab>
+                                        <Tab text="%ble.tab.history">
+                                            <tooltip><Tooltip text="%ble.tab.history.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                            <content>
+                                                <VBox styleClass="tab-content">
+                                                    <children>
+                                                        <LineChart fx:id="countChart" title="%chart.bleCount" styleClass="card" createSymbols="false" animated="false" VBox.vgrow="ALWAYS">
+                                                            <xAxis><NumberAxis label="%chart.minutes" autoRanging="false" lowerBound="-60" upperBound="0" tickUnit="5" /></xAxis>
+                                                            <yAxis><NumberAxis label="%chart.count" forceZeroInRange="true" /></yAxis>
+                                                        </LineChart>
+                                                    </children>
+                                                </VBox>
+                                            </content>
+                                        </Tab>
+                                    </tabs>
+                                </TabPane>
+                            </content>
+                        </Tab>
+                    </tabs>
+                </TabPane>
+            </children>
+        </VBox>
+        <VBox fx:id="noticePane" styleClass="contact-notices" maxHeight="-Infinity" pickOnBounds="false" StackPane.alignment="TOP_RIGHT" />
     </children>
-</VBox>
+</StackPane>

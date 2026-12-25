@@ -22,6 +22,7 @@ import io.github.dbuedenbender.radiotrail.track.RadioContext;
 import io.github.dbuedenbender.radiotrail.track.TrackRecorder;
 import io.github.dbuedenbender.radiotrail.ui.AppContext;
 import io.github.dbuedenbender.radiotrail.ui.Navigator;
+import io.github.dbuedenbender.radiotrail.ui.model.BluetoothViewModel;
 import io.github.dbuedenbender.radiotrail.ui.model.EventModel;
 import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
 import io.github.dbuedenbender.radiotrail.ui.model.RecorderModel;
@@ -43,6 +44,7 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.prefs.Preferences;
 
 /**
  * Entry point and composition root: creates the services with their Windows sources and the models for the UI,
@@ -113,7 +115,8 @@ public class App extends Application {
     private void createServices(Path recordings) {
         position = new GeoPositionService(WindowsLocation::new, 1000);
         wifi = new WifiService(WifiScanner::new);
-        bluetooth = new BluetoothService(BluetoothScanner::new, GattReader::read, position::currentFix);
+        bluetooth = new BluetoothService(BluetoothScanner::new, GattReader::read, position::currentFix,
+                dataFolder("bluetooth"), Preferences.userNodeForPackage(BluetoothService.class));
         cellular = new CellularService(CellularScanner::new, position::currentFix);
         gnss = new GnssService(WindowsSatelliteSource::new, Elevation.isElevated());
         maps = new MapService();
@@ -139,13 +142,17 @@ public class App extends Application {
                 new ServiceModel<>(cellular), new ServiceModel<>(gnss), maps,
                 new SessionStore(position, bluetooth, cellular), timeServer,
                 recorder, events, new RecordingModel(),
-                new RecorderModel(recorder), new EventModel(events));
+                new RecorderModel(recorder), new EventModel(events), new BluetoothViewModel());
     }
 
     private static Path recordingFolder() {
+        return dataFolder("recordings");
+    }
+
+    private static Path dataFolder(String name) {
         String local = System.getenv("LOCALAPPDATA");
-        return local != null ? Path.of(local, "RadioTrail", "recordings")
-                : Path.of(System.getProperty("user.home"), ".radiotrail", "recordings");
+        return local != null ? Path.of(local, "RadioTrail", name)
+                : Path.of(System.getProperty("user.home"), ".radiotrail", name);
     }
 
     @Override

@@ -102,25 +102,36 @@ public final class RecorderModel {
         clearFolderError();
         Thread.ofPlatform().daemon().name("open-recordings").start(() -> {
             try {
-                Files.createDirectories(folder());
-                String program = "xdg-open";
-                if (System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows")) {
-                    Path explorer = explorer(System.getenv("SystemRoot"));
-                    if (explorer == null) {
-                        showFolderError(Text.of("rec.folder.noExplorer"));
-                        return;
-                    }
-                    program = explorer.toString();
+                if (!openInFileManager(folder())) {
+                    showFolderError(Text.of("rec.folder.noExplorer"));
                 }
-                new ProcessBuilder(program, folder().toString())
-                        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                        .redirectError(ProcessBuilder.Redirect.DISCARD)
-                        .start();
             } catch (IOException | RuntimeException e) {
                 Diagnostics.error("Recording folder not opened", e);
                 showFolderError(reason(e));
             }
         });
+    }
+
+    /**
+     * Creates the folder if needed and opens it; do not call on the FX thread.
+     *
+     * @return false if there is no file manager
+     */
+    public static boolean openInFileManager(Path folder) throws IOException {
+        Files.createDirectories(folder);
+        String program = "xdg-open";
+        if (System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows")) {
+            Path explorer = explorer(System.getenv("SystemRoot"));
+            if (explorer == null) {
+                return false;
+            }
+            program = explorer.toString();
+        }
+        new ProcessBuilder(program, folder.toString())
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start();
+        return true;
     }
 
     /**

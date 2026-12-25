@@ -59,6 +59,8 @@ RadioTrail keeps measurement points and waypoints in memory while it runs. It wr
 - You switch on continuous recording. It is off by default, and the choice is kept for the next start. Every changed measurement point, the current values every 10 minutes and every waypoint are then written, including position and time, to a CSV file in `%LOCALAPPDATA%\RadioTrail\recordings` (Linux: `~/.radiotrail/recordings`). RadioTrail never deletes or uploads these files.
 - You restart it as administrator. They are then written to a file in the temp folder, which the new instance deletes after reading it.
 
+Two kinds of Bluetooth data are stored in `%LOCALAPPDATA%\RadioTrail\bluetooth` (Linux: `~/.radiotrail/bluetooth`): names and marks you give to devices, and the Bluetooth log. The log is off by default, and the choice is kept for the next start. It contains device addresses, names, readings and your position. RadioTrail never deletes or uploads these files.
+
 ## Verifying a signature
 
 In PowerShell:

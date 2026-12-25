@@ -6,6 +6,7 @@ import io.github.dbuedenbender.radiotrail.service.BackgroundService;
 import io.github.dbuedenbender.radiotrail.sightings.Sighting;
 import io.github.dbuedenbender.radiotrail.sightings.SightingLog;
 
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -19,6 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.prefs.Preferences;
 
 /**
  * Continuously collects BLE devices in the background and reports the result to the listeners every 3 s.
@@ -38,6 +40,8 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
     /** Live signal: individual values are kept for this long. */
     public static final Duration TRACK_WINDOW = Duration.ofSeconds(120);
     private static final int MAX_TRACK_SAMPLES = 5_000;
+    /** The log file gets the values of all visible devices at this interval. */
+    static final Duration MEASUREMENT_INTERVAL = Duration.ofMinutes(1);
 
     private final Function<BleSource.Listener, BleSource> sources;
     private final GattSource gatt;
@@ -50,6 +54,11 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
         return t;
     });
     private volatile long trackedAddress;
+    /** Contact whose current address is {@link #trackedAddress}; 0 = none. */
+    private volatile int followedContact;
+    private final ContactTracker contacts;
+    private final ContactLog log;
+    private Instant lastMeasurements;
 
     /**
      * @param sources  creates the BLE source; the listener receives every advertisement (for the live signal)
@@ -57,7 +66,18 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
      * @param position current position for the sighting locations, null if none
      */
     public BluetoothService(Function<BleSource.Listener, BleSource> sources, GattSource gatt, Supplier<Fix> position) {
+        this(sources, gatt, position, null, null);
+    }
+
+    /**
+     * @param folder      for the names given by the user and the log files, null = nothing is saved
+     * @param preferences remembers whether log files are written, null = do not remember
+     */
+    public BluetoothService(Function<BleSource.Listener, BleSource> sources, GattSource gatt, Supplier<Fix> position,
+            Path folder, Preferences preferences) {
         super("bluetooth-scanner", MAX_HISTORY);
+        this.contacts = new ContactTracker(new ContactNames(folder == null ? null : folder.resolve("names.properties")));
+        this.log = new ContactLog(folder, preferences);
         this.sources = sources;
         this.gatt = gatt;
         this.position = position;
@@ -78,8 +98,59 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
         wake();
     }
 
+    /** Devices followed over address changes, in the order in which they appeared, including those that are gone. */
+    public List<BleContact> contacts() {
+        return contacts.contacts();
+    }
+
+    /** See {@link ContactTracker#contact}. */
+    public BleContact contact(int number) {
+        return contacts.contact(number);
+    }
+
+    /** Names a contact; kept across program starts if the device can be recognized. Blank removes the name. */
+    public void rename(int number, String name) {
+        log.add(contacts.rename(number, name, Instant.now()));
+    }
+
+    public void watch(int number, boolean watched) {
+        log.add(contacts.watch(number, watched, Instant.now()));
+    }
+
+    /** Latest log entries, oldest first. */
+    public List<ContactEvent> logEvents() {
+        return log.events();
+    }
+
+    public ContactLog.Status logStatus() {
+        return log.status();
+    }
+
+    /** Switches the log file on or off; remembered for the next start. */
+    public void setLogging(boolean on) {
+        log.setEnabled(on);
+    }
+
+    /** Records every advertisement of this contact, also after a change of its address (0 = none). */
+    public void follow(int number) {
+        BleContact contact = contacts.contact(number);
+        followedContact = contact == null ? 0 : contact.number();
+        track(contact == null ? 0 : contact.device().rawAddress());
+    }
+
+    /** Continues the live signal under the new address; the values so far belong to the same device. */
+    private void followAddressChange() {
+        BleContact contact = followedContact == 0 ? null : contacts.contact(followedContact);
+        if (contact != null) {
+            synchronized (trackSamples) {
+                followedContact = contact.number();
+                trackedAddress = contact.device().rawAddress();
+            }
+        }
+    }
+
     /** From now on records every advertisement of this device (0 = none). */
-    public void track(long address) {
+    void track(long address) {
         synchronized (trackSamples) {
             if (address != trackedAddress) {
                 trackSamples.clear();
@@ -158,10 +229,24 @@ public final class BluetoothService extends BackgroundService<BluetoothSnapshot,
 
     @Override
     protected void published(BluetoothSnapshot result) {
+        updateContacts(result);
         if (result.error() == null) {
             int beacons = (int) result.devices().stream().filter(BleDevice::beacon).count();
             addHistory(new BluetoothSample(result.time(), result.devices().size(), beacons));
             recordSightings(result);
+        }
+    }
+
+    private void updateContacts(BluetoothSnapshot result) {
+        Fix fix = position.get();
+        log.add(contacts.update(result.time(), result.devices(), SightingLog.usable(fix) ? fix : null));
+        followAddressChange();
+        if (!log.enabled()) {
+            lastMeasurements = null;
+        } else if (lastMeasurements == null
+                || !result.time().isBefore(lastMeasurements.plus(MEASUREMENT_INTERVAL))) {
+            lastMeasurements = result.time();
+            log.add(contacts.measurements());
         }
     }
 

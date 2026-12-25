@@ -102,6 +102,12 @@ public final class BleDetailPane extends HBox {
         return card;
     }
 
+    /** Shows the device details under the given name. */
+    public void show(BleDevice d, String name) {
+        show(d);
+        title.setText(name);
+    }
+
     /** Shows the device details; null = nothing selected. */
     public void show(BleDevice d) {
         device = d;
@@ -198,7 +204,7 @@ public final class BleDetailPane extends HBox {
             Styles.exclusive(liveTrend, null, "warmer", "colder");
             return;
         }
-        liveRssi.setText(I18n.format("%.0f dBm", state.rssi()));
+        liveRssi.setText(I18n.t("ble.live.distance", I18n.format("%.1f", state.distance())));
         String kind = switch (state.trend()) {
             case WARMER -> "warmer";
             case COLDER -> "colder";
@@ -207,7 +213,7 @@ public final class BleDetailPane extends HBox {
         liveTrend.setText(state.trend() == LiveSignal.Trend.UNKNOWN ? ""
                 : I18n.t(kind == null ? "ble.live.same" : "ble.live." + kind, I18n.format("%+.0f", state.diffDb())));
         Styles.exclusive(liveTrend, kind, "warmer", "colder");
-        liveInfo.setText(I18n.t("ble.live.info", I18n.format("%.1f", state.distance()),
+        liveInfo.setText(I18n.t("ble.live.info", I18n.format("%.0f", state.rssi()),
                 I18n.format("%.1f", state.perSecond())));
     }
 

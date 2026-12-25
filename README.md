@@ -72,6 +72,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 
 | | |
 |---|---|
+| **See which Bluetooth devices are around you** | The radar shows every device at its estimated distance. New ones are highlighted; you can name them, follow them and compare their signals in one chart. A log records when each device came and went. |
 | **Find a lost tracker or beacon** | Pick a Bluetooth device and walk around: the live signal tells you *warmer* or *colder*, like the children's game. |
 | **Check GNSS reception at a site** | The sky plot shows every satellite and, over time, which part of the sky is blocked by buildings or trees. |
 | **Plan a Wi-Fi installation** | See every access point, channel usage on 2.4, 5 and 6 GHz, and which networks support Wi-Fi 6/7 or roaming. |
@@ -85,7 +86,7 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 - **Works with what you have.** Uses the GNSS module, Wi-Fi and Bluetooth adapters and the mobile broadband modem built into many business laptops. Whatever is missing is simply skipped.
 - **Measures, does not guess.** Accuracy, DOP, CEP50 and 2DRMS show how reliable a position is; jitter while standing still is not counted as distance.
 - **Offline map.** Every map tile you have viewed is cached for 30 days, so the map keeps working in the field. Without any cached tiles a built-in world map is shown.
-- **Private by design.** Measurements stay in memory unless you export them or switch on continuous recording, which is off by default and writes to a local folder. No telemetry, no update check, no account.
+- **Private by design.** Measurements stay in memory unless you export them or switch on continuous recording or the Bluetooth log. Both are off by default and write to a local folder. No telemetry, no update check, no account.
 - **German and English**, switchable at any time while measuring.
 
 ## Get started
@@ -243,6 +244,8 @@ Position and Wi-Fi scanning require location access for desktop apps to be enabl
 | Diagnostic log | `%LOCALAPPDATA%\RadioTrail\logs` (Linux: `~/.radiotrail/logs`) |
 | Continuous recordings (optional, off by default) | `%LOCALAPPDATA%\RadioTrail\recordings\radiotrail_*.csv` (Linux: `~/.radiotrail/recordings`), kept until you delete them |
 | Recording and event settings | Registry, `track` and `events` under `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail` (Linux: Java Preferences under `~/.java/.userPrefs/`) |
+| Names and marks of Bluetooth devices | `%LOCALAPPDATA%\RadioTrail\bluetooth\names.properties` (Linux: `~/.radiotrail/bluetooth`), only for devices that can be recognized again |
+| Bluetooth log (optional, off by default) | `%LOCALAPPDATA%\RadioTrail\bluetooth\bluetooth_*.csv` (Linux: `~/.radiotrail/bluetooth`), kept until you delete them |
 | Language setting | Registry, `HKCU\Software\JavaSoft\Prefs\io\github\dbuedenbender\radiotrail\i18n` (Linux: Java Preferences under `~/.java/.userPrefs/`) |
 | Session handoff on *Restart as administrator* | `%TEMP%\radiotrail-session-*.bin`, deleted by the elevated instance after reading (Windows only) |
 
@@ -252,7 +255,20 @@ Measurement points and waypoints are kept in memory. They are written to disk on
 - You switch on *Record continuously*. Every changed measurement point, the current values every 10 minutes and every waypoint are then written to the recordings folder, including position and time. The setting is kept for the next start, and the status bar shows the state of the recording. Each program start, each time you switch it on and each *Reset track* begins a new file. A long recording continues in a new file after 24 hours or 200,000 entries, so that RadioTrail can open each of them. RadioTrail never deletes these files.
 - You restart the application as administrator. The session handoff file (see above) also contains the sightings. If recording is on, the elevated instance continues it in a new file in the same folder, even if you confirm with a different administrator account. The settings of that account do not change.
 
+With *Save log* on the Bluetooth page, RadioTrail writes when each device appeared, disappeared or changed its address, plus the readings of all visible devices every minute. The file contains your own position as well as device addresses and transmitted names, which can be personal data of other people. The setting is kept for the next start, and RadioTrail never deletes these files.
+
 The diagnostic log contains only lifecycle and error messages; no measurement data is written to it.
+
+### Recognizing Bluetooth devices
+
+Phones and many trackers replace their Bluetooth address regularly, often every 15 minutes, so that nobody can follow them. RadioTrail cannot undo that. It recognizes a device by the best feature it transmits:
+
+| Recognized by | How reliable |
+|---|---|
+| Fixed address | Reliable, also after a restart of the app |
+| Beacon identifier (iBeacon, AltBeacon, Eddystone) | Reliable, even with a new address |
+| Transmitted name | Two devices with the same name can be mixed up |
+| None of these | A new address is linked only if exactly one similar device fell silent at the same moment. The app marks this link as assumed. |
 
 ## Exported altitudes
 
