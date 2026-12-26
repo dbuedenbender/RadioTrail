@@ -54,7 +54,7 @@ public final class RadarLayout {
     }
 
     private static Blip blip(BleContact c, boolean nearby, Instant now) {
-        double angle = c.number() * GOLDEN_ANGLE;
+        double angle = angle(c.number());
         double radius = radius(c.device().estimatedDistanceMeters());
         double before = ContactPresenter.status(c) == ContactPresenter.Status.OTHER ? Double.NaN
                 : radius(ContactPresenter.distanceBefore(c, now, TAIL));
@@ -66,11 +66,21 @@ public final class RadarLayout {
 
     /** 0 (centre) to 1 (edge); NaN stays NaN. */
     public static double radius(double meters) {
+        return radius(meters, MIN_METERS, MAX_METERS);
+    }
+
+    /** As {@link #radius(double)}, for a scale from {@code min} to {@code max} metres. */
+    static double radius(double meters, double min, double max) {
         if (Double.isNaN(meters)) {
             return Double.NaN;
         }
-        double clamped = Math.clamp(meters, MIN_METERS, MAX_METERS);
+        double clamped = Math.clamp(meters, min, max);
         // begins outside the centre, which is the position of the laptop
-        return 0.08 + 0.92 * Math.log(clamped / MIN_METERS) / Math.log(MAX_METERS / MIN_METERS);
+        return 0.08 + 0.92 * Math.log(clamped / min) / Math.log(max / min);
+    }
+
+    /** Always the same for a number; clockwise from the top. */
+    static double angle(int number) {
+        return number * GOLDEN_ANGLE;
     }
 }

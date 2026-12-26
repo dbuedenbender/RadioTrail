@@ -140,7 +140,7 @@ public class BluetoothController implements ViewLifecycle {
     private final ChangeListener<BluetoothSnapshot> snapshotListener = (obs, oldSnapshot, newSnapshot) -> show(newSnapshot);
     private final BleDetailPane detailPane = new BleDetailPane(this::readGatt);
     private final ContactRadar radar = new ContactRadar(this::select, this::find);
-    private final SignalHistoryChart signalChart = new SignalHistoryChart(this::select);
+    private final SignalHistoryChart signalChart = new SignalHistoryChart(Duration.ofSeconds(30), this::select);
     private final SeriesColors colors = new SeriesColors();
     private final ContactCard contactCard = new ContactCard(new ContactCard.Actions() {
         @Override

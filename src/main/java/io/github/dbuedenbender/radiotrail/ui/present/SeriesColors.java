@@ -7,11 +7,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Gives up to eight devices a colour in the signal chart; all others are grey, because more colours cannot be told
- * apart. A device keeps its colour as long as it is shown, regardless of its rank.
+ * Gives up to eight devices or access points a colour in the signal chart; all others are grey, because more colours
+ * cannot be told apart. Each keeps its colour as long as it is shown, regardless of its rank.
  */
 public final class SeriesColors {
 
@@ -24,17 +23,28 @@ public final class SeriesColors {
 
     /** Assigns free colours: first to followed and named devices, then to the strongest. */
     public void update(List<BleContact> shown) {
-        Set<Integer> numbers = new HashSet<>();
-        shown.forEach(c -> numbers.add(c.number()));
-        slots.keySet().retainAll(numbers);
-        shown.stream().sorted(Comparator.comparing((BleContact c) -> !c.watched())
+        assign(shown.stream().sorted(Comparator.comparing((BleContact c) -> !c.watched())
                 .thenComparing(c -> c.customName() == null).thenComparing(c -> -c.device().rssi())
-                .thenComparing(BleContact::number)).forEach(c -> {
-                    int free = free();
-                    if (free >= 0) {
-                        slots.putIfAbsent(c.number(), free);
-                    }
-                });
+                .thenComparing(BleContact::number)).map(BleContact::number).toList(), 0);
+    }
+
+    /**
+     * @param shown  numbers of the shown lines, the most important first
+     * @param always gets a colour in any case, if necessary that of the least important line; 0 = none
+     */
+    public void assign(List<Integer> shown, int always) {
+        slots.keySet().retainAll(new HashSet<>(shown));
+        if (always != 0 && !slots.containsKey(always) && free() < 0) {
+            shown.reversed().stream().filter(slots::containsKey).findFirst()
+                    .ifPresent(least -> slots.put(always, slots.remove(least)));
+        }
+        for (Integer number : shown) {
+            int free = free();
+            if (free < 0) {
+                return;
+            }
+            slots.putIfAbsent(number, free);
+        }
     }
 
     private int free() {

@@ -166,7 +166,7 @@ class ExporterTest {
     void accessPointCsvQuotesSeparators() throws Exception {
         AccessPoint ap = new AccessPoint("Cafe" + SEP + "Gast", "AA:BB:CC:DD:EE:FF", -48, 90, 5180, 36, "5 GHz", 80,
                 Text.literal("Wi-Fi 6 (ax)"), Text.literal("WPA3-Personal"), 4, 20, "DE", "k/v", true, true, false, 102, 5,
-                "AVM GmbH", "=AP-1");
+                "AVM GmbH", "=AP-1", null);
         Path file = dir.resolve("ap.csv");
         WifiExport.writeAccessPointsCsv(file, List.of(ap));
 

@@ -1,5 +1,6 @@
 package io.github.dbuedenbender.radiotrail.bluetooth;
 
+import io.github.dbuedenbender.radiotrail.service.SignalPoint;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.location.Fix;
 

@@ -104,7 +104,7 @@ class TextPresenterTest {
 
     private static AccessPoint ap(String vendor, String deviceName) {
         return new AccessPoint("net", "AA:BB:CC:DD:EE:FF", -50, 50, 0, 6, "2,4 GHz", 20, Text.literal("ax"),
-                Text.literal("WPA2"), null, null, null, null, false, false, false, 100, 10, vendor, deviceName);
+                Text.literal("WPA2"), null, null, null, null, false, false, false, 100, 10, vendor, deviceName, null);
     }
 
     @Test

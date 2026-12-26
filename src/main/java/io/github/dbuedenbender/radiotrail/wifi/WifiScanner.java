@@ -12,6 +12,7 @@ import com.sun.jna.ptr.PointerByReference;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +67,7 @@ public final class WifiScanner implements WifiSource {
     private static final int BSS_RSSI = 56;
     private static final int BSS_LINK_QUALITY = 60;
     private static final int BSS_BEACON_PERIOD = 66;
+    private static final int BSS_HOST_TIMESTAMP = 80;
     private static final int BSS_CAPABILITY = 88;
     private static final int BSS_CENTER_FREQUENCY_KHZ = 92;
     private static final int BSS_IE_OFFSET = 352;
@@ -84,6 +86,11 @@ public final class WifiScanner implements WifiSource {
     private static final int CONN_AUTH = 596;
     private static final int CONN_CIPHER = 600;
 
+
+    /** 1970-01-01 in milliseconds since 1601-01-01. */
+    private static final long FILETIME_EPOCH_MS = 11_644_473_600_000L;
+    private static final Duration CLOCK_TOLERANCE = Duration.ofSeconds(1);
+    private static final Duration OLDEST_ENTRY = Duration.ofDays(1);
 
     private final Pointer handle;
 
@@ -145,7 +152,7 @@ public final class WifiScanner implements WifiSource {
                 String connectedBssid = connection == null ? null : connection.bssid();
                 List<AccessPoint> accessPoints = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) {
-                    accessPoints.add(parseEntry(bss.share(8L + (long) i * BSS_ENTRY_SIZE), connectedBssid));
+                    accessPoints.add(parseEntry(bss.share(8L + (long) i * BSS_ENTRY_SIZE), connectedBssid, now));
                 }
                 return new WifiSnapshot(now, adapter, connection, List.copyOf(accessPoints), null);
             } finally {
@@ -206,7 +213,7 @@ public final class WifiScanner implements WifiSource {
         }
     }
 
-    private static AccessPoint parseEntry(Pointer e, String connectedBssid) {
+    private static AccessPoint parseEntry(Pointer e, String connectedBssid, Instant now) {
         String ssid = ssid(e, BSS_SSID);
         byte[] macBytes = e.getByteArray(BSS_BSSID, 6);
         String bssid = mac(macBytes);
@@ -238,7 +245,21 @@ public final class WifiScanner implements WifiSource {
                 (int) Math.round((e.getShort(BSS_BEACON_PERIOD) & 0xFFFF) * 1.024),
                 WifiMath.roundedDistance(rssi, frequencyMHz),
                 MacVendors.of(bssid),
-                ie.accessPointName());
+                ie.accessPointName(),
+                received(e.getLong(BSS_HOST_TIMESTAMP), now));
+    }
+
+    /**
+     * Windows drops entries after about two minutes. Everything else is not a time of reception but a driver that does
+     * not report it.
+     *
+     * @param fileTime 100 ns since 1601
+     * @return null if unknown
+     */
+    static Instant received(long fileTime, Instant now) {
+        Instant time = Instant.ofEpochMilli(fileTime / 10_000 - FILETIME_EPOCH_MS);
+        return time.isAfter(now.plus(CLOCK_TOLERANCE)) || time.isBefore(now.minus(OLDEST_ENTRY)) ? null
+                : time.isAfter(now) ? now : time;
     }
 
     private static String ssid(Pointer p, long offset) {

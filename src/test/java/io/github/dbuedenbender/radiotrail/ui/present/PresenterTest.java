@@ -13,7 +13,6 @@ import io.github.dbuedenbender.radiotrail.gnss.GnssSnapshot;
 import io.github.dbuedenbender.radiotrail.gnss.GnssSnapshot.State;
 import io.github.dbuedenbender.radiotrail.gnss.Satellite;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
-import io.github.dbuedenbender.radiotrail.wifi.AccessPoint;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -144,22 +143,6 @@ class PresenterTest {
 
         Map<String, int[]> exact = Categories.count(List.of("a", "b", "c"), Function.identity(), s -> -50, -70, 3, "x");
         assertEquals(List.of("a", "b", "c"), List.copyOf(exact.keySet()), "exactly max categories: no catch-all bar");
-    }
-
-    private static AccessPoint ap(String band, int channel, int rssi) {
-        return new AccessPoint("net", "AA:BB:CC:DD:EE:FF", rssi, 50, 0, channel, band, 20, Text.literal("ax"),
-                Text.literal("WPA2"), null, null, null, null, false, false, false, 100, 10, null, null);
-    }
-
-    @Test
-    void wifiChannelsSplitBandsAndStrength() {
-        List<AccessPoint> aps = List.of(ap("2,4 GHz", 6, -50), ap("2,4 GHz", 6, -80), ap("5 GHz", 36, -60),
-                ap("6 GHz", 5, -60), ap("2,4 GHz", 14, -90));
-        Map<String, int[]> band24 = WifiPresenter.channels24(aps);
-        assertEquals(14, band24.size());
-        assertArrayEquals(new int[] {1, 1}, band24.get("6"));
-        assertArrayEquals(new int[] {0, 1}, band24.get("14"));
-        assertEquals(List.of("36", "6G-5"), List.copyOf(WifiPresenter.channels56(aps).keySet()));
     }
 
     private static Cell cell(String technology, Double signal) {

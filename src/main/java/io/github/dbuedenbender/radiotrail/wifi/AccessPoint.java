@@ -2,6 +2,8 @@ package io.github.dbuedenbender.radiotrail.wifi;
 
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 
+import java.time.Instant;
+
 /**
  * A visible access point (BSS) from the Wi-Fi scan. Optional values are null.
  *
@@ -16,6 +18,7 @@ import io.github.dbuedenbender.radiotrail.i18n.Text;
  * @param estimatedDistanceMeters  rough estimate from the RSSI; null without a known frequency
  * @param vendor                   manufacturer from the MAC address; an assumption if locallyAdministered
  * @param deviceName               name or model the access point broadcasts
+ * @param received                 when the latest frame arrived; the scan list also contains older entries
  */
 public record AccessPoint(
         String ssid,
@@ -38,7 +41,8 @@ public record AccessPoint(
         int beaconIntervalMs,
         Integer estimatedDistanceMeters,
         String vendor,
-        String deviceName) {
+        String deviceName,
+        Instant received) {
 
     /** Network name for display; hidden networks don't send one. */
     public Text name() {

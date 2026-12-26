@@ -28,6 +28,7 @@ import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
 import io.github.dbuedenbender.radiotrail.ui.model.RecorderModel;
 import io.github.dbuedenbender.radiotrail.ui.model.RecordingModel;
 import io.github.dbuedenbender.radiotrail.ui.model.ServiceModel;
+import io.github.dbuedenbender.radiotrail.ui.model.WifiViewModel;
 import io.github.dbuedenbender.radiotrail.ui.widgets.WaypointDialog;
 import io.github.dbuedenbender.radiotrail.wifi.WifiScanner;
 import io.github.dbuedenbender.radiotrail.wifi.WifiService;
@@ -142,7 +143,8 @@ public class App extends Application {
                 new ServiceModel<>(cellular), new ServiceModel<>(gnss), maps,
                 new SessionStore(position, bluetooth, cellular), timeServer,
                 recorder, events, new RecordingModel(),
-                new RecorderModel(recorder), new EventModel(events), new BluetoothViewModel());
+                new RecorderModel(recorder), new EventModel(events), new BluetoothViewModel(),
+                new WifiViewModel());
     }
 
     /** With the folder of another account, its names and log are continued for this run without changing own settings. */

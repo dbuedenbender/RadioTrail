@@ -1,31 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.chart.CategoryAxis?>
 <?import javafx.scene.chart.LineChart?>
 <?import javafx.scene.chart.NumberAxis?>
-<?import javafx.scene.chart.StackedBarChart?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.control.Tooltip?>
-<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <VBox styleClass="view" xmlns="http://javafx.com/javafx/8.0.171" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.dbuedenbender.radiotrail.ui.WifiController">
+    <fx:define>
+        <ToggleGroup fx:id="scopeGroup" />
+        <ToggleGroup fx:id="windowGroup" />
+    </fx:define>
     <children>
         <HBox styleClass="view-header">
             <children>
-                <VBox spacing="2.0">
+                <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                     <children>
                         <Label text="%wifi.title" styleClass="view-title" minWidth="-Infinity" />
                         <Label fx:id="statusLabel" styleClass="view-subtitle" wrapText="true" />
                     </children>
                 </VBox>
-                <Region HBox.hgrow="ALWAYS" />
                 <Button minWidth="-Infinity" text="%wifi.scan" onAction="#scanNow" styleClass="primary">
                     <tooltip><Tooltip text="%wifi.scan.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                 </Button>
@@ -34,57 +38,113 @@
                 </Button>
             </children>
         </HBox>
-        <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+        <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
             <tabs>
-                <Tab text="%wifi.tab.networks">
-                    <tooltip><Tooltip text="%wifi.tab.networks.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                <Tab fx:id="radarTab" text="%wifi.tab.radar">
+                    <tooltip><Tooltip text="%wifi.tab.radar.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                     <content>
-                        <VBox styleClass="tab-content">
+                        <HBox styleClass="tab-content">
                             <children>
-                                <VBox styleClass="card" spacing="10.0">
+                                <VBox styleClass="card" spacing="6.0" HBox.hgrow="ALWAYS">
                                     <children>
-                                        <Label text="%wifi.card.connection" styleClass="card-title" />
-                                        <GridPane fx:id="connectionGrid" hgap="24.0" vgap="6.0" />
+                                        <StackPane fx:id="radarHolder" VBox.vgrow="ALWAYS" />
+                                        <Label text="%wifi.page.radar.hint" styleClass="hint" wrapText="true" minHeight="-Infinity" />
                                     </children>
                                 </VBox>
-                                <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" />
-                                <TableView fx:id="apTable" VBox.vgrow="ALWAYS" />
+                                <VBox fx:id="networkSide" spacing="10.0" minWidth="370.0" prefWidth="390.0" maxWidth="390.0">
+                                    <children>
+                                        <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                            <children>
+                                                <ToggleButton text="%wifi.page.scope.networks" userData="NETWORKS" selected="true" toggleGroup="$scopeGroup" styleClass="segment" minWidth="-Infinity">
+                                                    <tooltip><Tooltip text="%wifi.page.scope.networks.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                                </ToggleButton>
+                                                <ToggleButton text="%wifi.page.scope.all" userData="ALL" toggleGroup="$scopeGroup" styleClass="segment" minWidth="-Infinity">
+                                                    <tooltip><Tooltip text="%wifi.page.scope.all.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                                </ToggleButton>
+                                                <ToggleButton text="%wifi.page.scope.own" userData="OWN" toggleGroup="$scopeGroup" styleClass="segment" minWidth="-Infinity">
+                                                    <tooltip><Tooltip text="%wifi.page.scope.own.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                                </ToggleButton>
+                                            </children>
+                                        </HBox>
+                                        <HBox spacing="10.0" alignment="CENTER_LEFT">
+                                            <children>
+                                                <TextField fx:id="searchField" promptText="%wifi.page.search" minWidth="90.0" HBox.hgrow="ALWAYS" />
+                                                <Label fx:id="networkSummary" styleClass="hint" minWidth="-Infinity" />
+                                            </children>
+                                        </HBox>
+                                        <TableView fx:id="networkTable" VBox.vgrow="ALWAYS" />
+                                    </children>
+                                </VBox>
                             </children>
-                        </VBox>
+                        </HBox>
                     </content>
                 </Tab>
-                <Tab text="%wifi.tab.channels">
+                <Tab fx:id="checkTab" text="%wifi.tab.check">
+                    <tooltip><Tooltip text="%wifi.tab.check.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
+                        <StackPane fx:id="checkHolder" styleClass="tab-content" />
+                    </content>
+                </Tab>
+                <Tab fx:id="channelTab" text="%wifi.tab.channels">
                     <tooltip><Tooltip text="%wifi.tab.channels.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                     <content>
+                        <StackPane fx:id="channelHolder" styleClass="tab-content" />
+                    </content>
+                </Tab>
+                <Tab fx:id="signalTab" text="%wifi.tab.signals">
+                    <tooltip><Tooltip text="%wifi.tab.signals.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                    <content>
                         <VBox styleClass="tab-content">
                             <children>
-                                <StackedBarChart fx:id="channels24Chart" title="%chart.channels24" styleClass="card" animated="false" VBox.vgrow="ALWAYS">
-                                    <xAxis><CategoryAxis label="%chart.channel" /></xAxis>
-                                    <yAxis><NumberAxis label="%chart.accessPoints" minorTickVisible="false" /></yAxis>
-                                </StackedBarChart>
-                                <StackedBarChart fx:id="channels56Chart" title="%chart.channels56" styleClass="card" animated="false" VBox.vgrow="ALWAYS">
-                                    <xAxis><CategoryAxis label="%chart.channel" /></xAxis>
-                                    <yAxis><NumberAxis label="%chart.accessPoints" minorTickVisible="false" /></yAxis>
-                                </StackedBarChart>
+                                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                    <children>
+                                        <ToggleButton text="%wifi.page.window.5" userData="5" selected="true" toggleGroup="$windowGroup" styleClass="segment" minWidth="-Infinity" />
+                                        <ToggleButton text="%wifi.page.window.15" userData="15" toggleGroup="$windowGroup" styleClass="segment" minWidth="-Infinity" />
+                                        <ToggleButton text="%wifi.page.window.60" userData="60" toggleGroup="$windowGroup" styleClass="segment" minWidth="-Infinity" />
+                                        <Label text="%wifi.page.signals.hint" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                                    </children>
+                                </HBox>
+                                <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                    <children>
+                                        <StackPane fx:id="signalHolder" styleClass="card" HBox.hgrow="ALWAYS" />
+                                        <ListView fx:id="signalLegend" styleClass="event-list" minWidth="300.0" prefWidth="300.0" />
+                                    </children>
+                                </HBox>
                             </children>
                         </VBox>
                     </content>
                 </Tab>
-                <Tab text="%wifi.tab.history">
-                    <tooltip><Tooltip text="%wifi.tab.history.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                <Tab fx:id="moreTab" text="%wifi.tab.more">
+                    <tooltip><Tooltip text="%wifi.tab.more.tip" wrapText="true" maxWidth="380.0" /></tooltip>
                     <content>
-                        <VBox styleClass="tab-content">
-                            <children>
-                                <LineChart fx:id="rssiChart" title="%chart.rssi" styleClass="card" createSymbols="false" animated="false" legendVisible="false" VBox.vgrow="ALWAYS">
-                                    <xAxis><NumberAxis label="%chart.minutes" autoRanging="false" lowerBound="-60" upperBound="0" tickUnit="5" /></xAxis>
-                                    <yAxis><NumberAxis label="dBm" forceZeroInRange="false" /></yAxis>
-                                </LineChart>
-                                <LineChart fx:id="apCountChart" title="%chart.apCount" styleClass="card" createSymbols="false" animated="false" legendVisible="false" VBox.vgrow="ALWAYS">
-                                    <xAxis><NumberAxis label="%chart.minutes" autoRanging="false" lowerBound="-60" upperBound="0" tickUnit="5" /></xAxis>
-                                    <yAxis><NumberAxis label="%chart.count" forceZeroInRange="true" /></yAxis>
-                                </LineChart>
-                            </children>
-                        </VBox>
+                        <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="sub-tabs">
+                            <tabs>
+                                <Tab text="%wifi.tab.all">
+                                    <tooltip><Tooltip text="%wifi.tab.all.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                    <content>
+                                        <VBox styleClass="tab-content">
+                                            <children>
+                                                <Label fx:id="summaryLabel" styleClass="hint" wrapText="true" minHeight="-Infinity" />
+                                                <TableView fx:id="apTable" VBox.vgrow="ALWAYS" />
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                </Tab>
+                                <Tab text="%wifi.tab.count">
+                                    <tooltip><Tooltip text="%wifi.tab.count.tip" wrapText="true" maxWidth="380.0" /></tooltip>
+                                    <content>
+                                        <VBox styleClass="tab-content">
+                                            <children>
+                                                <LineChart fx:id="apCountChart" title="%chart.apCount" styleClass="card" createSymbols="false" animated="false" legendVisible="false" VBox.vgrow="ALWAYS">
+                                                    <xAxis><NumberAxis label="%chart.minutes" autoRanging="false" lowerBound="-60" upperBound="0" tickUnit="5" /></xAxis>
+                                                    <yAxis><NumberAxis label="%chart.count" forceZeroInRange="true" /></yAxis>
+                                                </LineChart>
+                                            </children>
+                                        </VBox>
+                                    </content>
+                                </Tab>
+                            </tabs>
+                        </TabPane>
                     </content>
                 </Tab>
             </tabs>

@@ -1,5 +1,7 @@
 package io.github.dbuedenbender.radiotrail.bluetooth;
 
+import io.github.dbuedenbender.radiotrail.service.SignalPoint;
+
 import java.time.Instant;
 import java.util.List;
 

@@ -9,7 +9,7 @@ import io.github.dbuedenbender.radiotrail.bluetooth.BleContact;
 import io.github.dbuedenbender.radiotrail.bluetooth.BleDevice;
 import io.github.dbuedenbender.radiotrail.bluetooth.ContactEvent;
 import io.github.dbuedenbender.radiotrail.bluetooth.ContactIdentity;
-import io.github.dbuedenbender.radiotrail.bluetooth.SignalPoint;
+import io.github.dbuedenbender.radiotrail.service.SignalPoint;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.ui.model.BluetoothViewModel;

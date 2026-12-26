@@ -3,6 +3,8 @@ package io.github.dbuedenbender.radiotrail.wifi;
 import io.github.dbuedenbender.radiotrail.i18n.Text;
 import io.github.dbuedenbender.radiotrail.service.BackgroundService;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** Scans the Wi-Fi environment in the background every 5 s and reports the result to the listeners. */
@@ -14,10 +16,16 @@ public final class WifiService extends BackgroundService<WifiSnapshot, WifiSampl
     private static final int MAX_HISTORY = 720;
 
     private final Supplier<WifiSource> sources;
+    private final WifiTracker tracker = new WifiTracker();
 
     public WifiService(Supplier<WifiSource> sources) {
         super("wifi-scanner", MAX_HISTORY);
         this.sources = sources;
+    }
+
+    /** Access points of the last hour, whether still visible or not; thread-safe. */
+    public List<WifiContact> contacts() {
+        return tracker.contacts(Instant.now());
     }
 
     /** Triggers a new scan immediately. */
@@ -52,10 +60,12 @@ public final class WifiService extends BackgroundService<WifiSnapshot, WifiSampl
     @Override
     protected void published(WifiSnapshot result) {
         if (result.error() == null) {
+            tracker.update(result.time(), result.accessPoints());
             WifiConnection c = result.connection();
             Integer connectionRssi = c != null ? c.rssi() : null;
             double rssi = connectionRssi != null ? connectionRssi.doubleValue() : Double.NaN;
-            addHistory(new WifiSample(result.time(), rssi, result.accessPoints().size()));
+            addHistory(new WifiSample(result.time(), rssi, c != null ? c.bssid() : null,
+                    result.accessPoints().size()));
         }
     }
 }

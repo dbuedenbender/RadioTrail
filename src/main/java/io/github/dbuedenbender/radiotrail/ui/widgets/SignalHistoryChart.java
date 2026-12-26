@@ -1,6 +1,6 @@
 package io.github.dbuedenbender.radiotrail.ui.widgets;
 
-import io.github.dbuedenbender.radiotrail.bluetooth.SignalPoint;
+import io.github.dbuedenbender.radiotrail.service.SignalPoint;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 import io.github.dbuedenbender.radiotrail.ui.present.SeriesColors;
 
@@ -45,18 +45,19 @@ public final class SignalHistoryChart extends Pane {
     private static final double RIGHT = 14;
     private static final double TOP = 12;
     private static final double BOTTOM = 40;
-    /** Longer pauses are gaps, not straight lines. */
-    private static final Duration MAX_GAP = Duration.ofSeconds(30);
     private static final double HIT_PIXELS = 14;
 
     private final Canvas canvas = new Canvas();
+    private final Duration maxGap;
     private List<Series> series = List.of();
     private Instant now = Instant.now();
     private int windowMinutes = 5;
     private int selected;
     private Hit hovered;
 
-    public SignalHistoryChart(IntConsumer onSelect) {
+    /** @param maxGap longer pauses are gaps, not straight lines */
+    public SignalHistoryChart(Duration maxGap, IntConsumer onSelect) {
+        this.maxGap = maxGap;
         canvas.setManaged(false);
         getChildren().add(canvas);
         setMinSize(240, 200);
@@ -168,7 +169,7 @@ public final class SignalHistoryChart extends Pane {
             if (x(p.time()) < LEFT - 60) {
                 continue;
             }
-            if (previous == null || Duration.between(previous.time(), p.time()).compareTo(MAX_GAP) > 0) {
+            if (previous == null || Duration.between(previous.time(), p.time()).compareTo(maxGap) > 0) {
                 if (previous != null && single) {
                     dot(g, previous);
                 }

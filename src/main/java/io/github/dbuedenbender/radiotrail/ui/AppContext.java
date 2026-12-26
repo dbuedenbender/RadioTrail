@@ -18,6 +18,7 @@ import io.github.dbuedenbender.radiotrail.ui.model.PositionModel;
 import io.github.dbuedenbender.radiotrail.ui.model.RecorderModel;
 import io.github.dbuedenbender.radiotrail.ui.model.RecordingModel;
 import io.github.dbuedenbender.radiotrail.ui.model.ServiceModel;
+import io.github.dbuedenbender.radiotrail.ui.model.WifiViewModel;
 import io.github.dbuedenbender.radiotrail.wifi.WifiSample;
 import io.github.dbuedenbender.radiotrail.wifi.WifiService;
 import io.github.dbuedenbender.radiotrail.wifi.WifiSnapshot;
@@ -40,5 +41,6 @@ public record AppContext(
         RecordingModel recordings,
         RecorderModel recorderModel,
         EventModel eventModel,
-        BluetoothViewModel bluetoothView) {
+        BluetoothViewModel bluetoothView,
+        WifiViewModel wifiView) {
 }

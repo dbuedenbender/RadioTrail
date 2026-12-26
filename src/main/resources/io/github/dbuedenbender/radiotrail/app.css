@@ -644,3 +644,29 @@
 }
 .event-notice.contact-new { -fx-background-color: #fffbeb; -fx-border-color: #f59e0b; }
 #contactTable .column-header .label, #logTable .column-header .label { -fx-alignment: center-left; -fx-padding: 0 0 0 4; }
+
+/* ---- Wi-Fi: radar ---- */
+
+/* ---- Wi-Fi: connection check ---- */
+.wifi-check-level { -fx-min-width: 102; -fx-alignment: center-left; }
+.wifi-check-level.good    { -fx-background-color: #dcfce7; -fx-text-fill: #166534; }
+.wifi-check-level.notice  { -fx-background-color: #fef3c7; -fx-text-fill: #92400e; }
+.wifi-check-level.problem { -fx-background-color: #fee2e2; -fx-text-fill: #991b1b; }
+.wifi-check-text { -fx-text-fill: #334155; }
+.wifi-check-tip  { -fx-text-fill: -color-accent-strong; }
+
+/* ---- Wi-Fi: channel plan ---- */
+.channel-advice { -fx-padding: 12 16 12 16; }
+.channel-advice.good   { -fx-border-color: #86efac; -fx-background-color: #f0fdf4; }
+.channel-advice.busy   { -fx-border-color: #f59e0b; -fx-background-color: #fffbeb; }
+.channel-advice.better { -fx-border-color: -color-accent; -fx-background-color: #f5f9ff; }
+.channel-spectrum { -fx-padding: 10 12 8 12; }
+
+/* ---- Wi-Fi: page ---- */
+.contact-dot.connected { -fx-background-color: #16a34a; }
+.contact-dot.own       { -fx-background-color: #3b82f6; }
+.wifi-card { -fx-spacing: 5; -fx-padding: 12 18 10 18; }
+.wifi-fact { -fx-font-size: 12.5px; }
+.wifi-trend { -fx-font-size: 22px; }
+#networkTable .column-header { -fx-pref-height: 30; }
+#networkTable .column-header .label { -fx-alignment: center-left; -fx-padding: 0 0 0 4; }

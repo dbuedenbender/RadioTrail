@@ -29,11 +29,11 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 <table>
   <tr>
     <td width="50%"><img src="docs/images/bluetooth.webp" alt="Bluetooth: radar with all devices in range, two new ones highlighted and one followed"></td>
-    <td width="50%"><img src="docs/images/wifi.webp" alt="Wi-Fi: channel usage on 2.4 GHz and 5/6 GHz"></td>
+    <td width="50%"><img src="docs/images/wifi.webp" alt="Wi-Fi: radar and list of the networks in range"></td>
   </tr>
   <tr>
     <td><sub><b>Bluetooth</b> – radar of the devices around the laptop (invented examples): yellow = new, blue = followed.</sub></td>
-    <td><sub><b>Wi-Fi</b> – channel usage on 2.4 GHz and 5/6 GHz; dark = strong signal.</sub></td>
+    <td><sub><b>Wi-Fi</b> – the networks around you with estimated distance; the card explains the selected one.</sub></td>
   </tr>
 </table>
 
@@ -75,6 +75,8 @@ GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and tr
 | **See which Bluetooth devices are around you** | The radar shows every device at its estimated distance. New ones are highlighted; you can name them, follow them and compare their signals in one chart. A log records when each device came and went. |
 | **Find a lost tracker or beacon** | Pick a Bluetooth device and walk around: the live signal tells you *warmer* or *colder*, like the children's game. |
 | **Check GNSS reception at a site** | The sky plot shows every satellite and, over time, which part of the sky is blocked by buildings or trees. |
+| **Understand your own Wi-Fi** | The Wi-Fi page says in plain words how good your connection is, which channels are busy and which one suits your router. A radar shows the networks around you at their estimated distance. |
+| **Find an access point** | Select it, choose *Find* and walk around in steps: the display says *warmer* or *colder*. |
 | **Plan a Wi-Fi installation** | See every access point, channel usage on 2.4, 5 and 6 GHz, and which networks support Wi-Fi 6/7 or roaming. |
 | **Map coverage along a route** | Drive or walk a route and RadioTrail marks where each beacon, each Bluetooth device with a fixed address and each cell was received best. Export as GPX for Google Earth or QGIS, or as CSV for Excel. |
 | **Check Wi-Fi coverage on site** | Walk through the area while connected: the map colours your track by the signal of your own Wi-Fi connection. |
@@ -110,6 +112,21 @@ The official release builds are currently unsigned: the application to the SignP
 **Project status:** version 0.1.1, early public release. Windows 10/11 on x64 is fully supported; a Linux x64 preview bundle is available (see [Linux (preview)](#linux-preview)). Feedback and bug reports are welcome, see [Support](#support).
 
 The user interface is German on Windows systems whose display language is German and English on all others. The language can be switched in the application; that choice is saved and wins over the system language.
+
+## Wi-Fi page
+
+- **Radar:** shows each network once, in the picture and in the list: your own with the access point you are connected to, the others with their strongest one. *All access points* and *My network* change the selection. Click an entry to see its signal, frequency band, security and manufacturer.
+- **My connection:** rates your own connection in plain words and says what could improve it.
+- **Channels:** shows which channels are busy and which one to choose in the router.
+- **Signal history:** shows the signal of all access points over the last 5, 15 or 60 minutes.
+- **Further data:** contains all technical values and the number of access points. *Export CSV* saves the complete latest scan from every tab.
+
+Limits:
+
+- The distance is a rough estimate from the signal. Walls, furniture and antennas can change it a lot.
+- A laptop cannot measure the direction of a signal. The angle of a mark on the radar has no meaning.
+- RadioTrail starts a scan every 10 seconds. *Find* therefore reacts slowly: walk a few steps, then stand still for about 20 seconds.
+- Names, manufacturers and other values that an access point does not send are shown as unknown or left empty.
 
 ## Recording, waypoints and comparison
 

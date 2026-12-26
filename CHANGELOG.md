@@ -20,10 +20,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Bluetooth: log of devices that appear, disappear, return or change their address, with CSV export. "Save log" also writes it to `%LOCALAPPDATA%\RadioTrail\bluetooth`; off by default.
 - Bluetooth: optional notices about new devices, shown only on the Bluetooth page and off after every start.
 - Bluetooth: a device that changes its address keeps its entry if it can be recognized by beacon identifier or name. Without either, the new address is linked only if exactly one device matches, and the link is marked as assumed.
+- Wi-Fi: radar and list of the networks in range with their estimated distance. A card explains the selected access point in plain words: signal, frequency band, security, manufacturer.
+- Wi-Fi: *Find* shows "warmer" or "colder" while you walk towards an access point.
+- Wi-Fi: rating of your own connection with hints on what could improve it.
+- Wi-Fi: recommendation of a channel for the router.
+- Wi-Fi: chart with the signal of all access points over 5, 15 or 60 minutes.
 
 ### Changed
 
 - Bluetooth page: reorganized into radar, device search, signal history, log and further data.
+- Wi-Fi page: reorganized into radar, own connection, channels, signal history and further data. The table with all values is now under *Further data*. "Export CSV" always saves all access points of the latest scan, sorted by signal.
 - CSV exports of measurement points have one more column at the end for waypoints. Times in UTC always have at least milliseconds. GPX exports also contain accuracy, speed, Wi-Fi signal and other values as extensions.
 - Suggested export file names contain the date in ISO format and the time to the minute, e.g. `radiotrail_2026-12-23_1643.csv`.
 

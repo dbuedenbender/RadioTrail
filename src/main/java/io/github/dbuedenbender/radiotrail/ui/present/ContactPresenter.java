@@ -3,7 +3,7 @@ package io.github.dbuedenbender.radiotrail.ui.present;
 import io.github.dbuedenbender.radiotrail.bluetooth.BleContact;
 import io.github.dbuedenbender.radiotrail.bluetooth.BleDevice;
 import io.github.dbuedenbender.radiotrail.bluetooth.ContactEvent;
-import io.github.dbuedenbender.radiotrail.bluetooth.SignalPoint;
+import io.github.dbuedenbender.radiotrail.service.SignalPoint;
 import io.github.dbuedenbender.radiotrail.i18n.I18n;
 
 import java.time.Duration;
