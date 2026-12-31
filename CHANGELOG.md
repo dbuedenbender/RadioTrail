@@ -28,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- New logo for the app window, the Windows program file and the README.
 - Bluetooth page: reorganized into radar, device search, signal history, log and further data.
 - Wi-Fi page: reorganized into radar, own connection, channels, signal history and further data. The table with all values is now under *Further data*. "Export CSV" always saves all access points of the latest scan, sorted by signal.
 - CSV exports of measurement points have one more column at the end for waypoints. Times in UTC always have at least milliseconds. GPX exports also contain accuracy, speed, Wi-Fi signal and other values as extensions.

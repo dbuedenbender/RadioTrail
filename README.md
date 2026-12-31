@@ -11,6 +11,8 @@
 
 # RadioTrail
 
+<img src="docs/images/radiotrail-icon.png" width="72" align="right" alt="RadioTrail icon">
+
 **Your laptop is surrounded by radio signals. RadioTrail shows you all of them.**
 
 GNSS satellites overhead, the Wi-Fi networks next door, Bluetooth beacons and trackers in the room, the cell towers your modem talks to: RadioTrail picks them up with the hardware your Windows laptop already has, shows them live, and remembers on a map where each one was strongest. No extra hardware, no account, no cloud.

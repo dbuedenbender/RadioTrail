@@ -45,6 +45,7 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.prefs.Preferences;
 
 /**
@@ -97,9 +98,11 @@ public class App extends Application {
         navigator.showInitial("satellites".equals(arguments.view()) ? "satellites" : "overview");
         stage.setScene(scene);
         stage.setTitle(I18n.t("app.title"));
-        var icon = App.class.getResource("icon.png");
-        if (icon != null) {
-            stage.getIcons().add(new Image(icon.toExternalForm()));
+        for (String name : List.of("icon-32.png", "icon.png")) {
+            var icon = App.class.getResource(name);
+            if (icon != null) {
+                stage.getIcons().add(new Image(icon.toExternalForm()));
+            }
         }
         stage.setMinWidth(980);
         stage.setMinHeight(680);
