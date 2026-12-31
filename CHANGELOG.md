@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 ### Added
 
 - Analysis: open saved measurements (GPX from any program, CSV with measurement points from RadioTrail) and view them on the Analysis and Map pages.
